@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-29T19:24:15.460Z",
+  "fetchedAt": "2026-11-30T02:46:16.244Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -7,9 +7,9 @@
       "region": "서울특별시",
       "vehicleType": "승용",
       "announced": 19648,
-      "applied": 19514,
-      "released": 19372,
-      "remaining": 276,
+      "applied": 19510,
+      "released": 19376,
+      "remaining": 272,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.11 13:45"
     },
     {
@@ -28,7 +28,7 @@
       "vehicleType": "승용",
       "announced": 5187,
       "applied": 5558,
-      "released": 5467,
+      "released": 5468,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.10.08 17:00"
     },
@@ -37,8 +37,8 @@
       "region": "인천광역시",
       "vehicleType": "승용",
       "announced": 9036,
-      "applied": 9150,
-      "released": 9116,
+      "applied": 9151,
+      "released": 9120,
       "remaining": 0,
       "note": "본공고·추경1차 · 마감 2026.11.30 18:00"
     },
@@ -107,7 +107,7 @@
       "region": "의정부시",
       "vehicleType": "승용",
       "announced": 909,
-      "applied": 992,
+      "applied": 990,
       "released": 919,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.14 12:00"
@@ -177,7 +177,7 @@
       "region": "고양시",
       "vehicleType": "승용",
       "announced": 3001,
-      "applied": 3194,
+      "applied": 3193,
       "released": 2995,
       "remaining": 6,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.29 14:10"
@@ -267,9 +267,9 @@
       "region": "용인시",
       "vehicleType": "승용",
       "announced": 4234,
-      "applied": 4258,
-      "released": 4197,
-      "remaining": 37,
+      "applied": 4257,
+      "released": 4201,
+      "remaining": 33,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.06 16:30"
     },
     {
@@ -287,7 +287,7 @@
       "region": "이천시",
       "vehicleType": "승용",
       "announced": 878,
-      "applied": 989,
+      "applied": 988,
       "released": 892,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.09 12:00"
@@ -338,8 +338,8 @@
       "vehicleType": "승용",
       "announced": 1445,
       "applied": 1223,
-      "released": 1036,
-      "remaining": 409,
+      "released": 1037,
+      "remaining": 408,
       "note": "본공고·추경1차·추경2차·추경3차 · 마감 2026.12.11 18:00"
     },
     {
@@ -348,8 +348,8 @@
       "vehicleType": "승용",
       "announced": 473,
       "applied": 457,
-      "released": 453,
-      "remaining": 20,
+      "released": 454,
+      "remaining": 19,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.30 18:00"
     },
     {
@@ -647,7 +647,7 @@
       "region": "진천군",
       "vehicleType": "승용",
       "announced": 0,
-      "applied": 679,
+      "applied": 678,
       "released": 531,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.01 13:00"
@@ -757,7 +757,7 @@
       "region": "당진시",
       "vehicleType": "승용",
       "announced": 721,
-      "applied": 911,
+      "applied": 910,
       "released": 774,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.10 18:00"
@@ -827,7 +827,7 @@
       "region": "태안군",
       "vehicleType": "승용",
       "announced": 277,
-      "applied": 275,
+      "applied": 274,
       "released": 254,
       "remaining": 23,
       "note": "본공고·추경3차 · 신청마감 · 마감 2026.10.12 11:00"
@@ -1017,7 +1017,7 @@
       "region": "광양시",
       "vehicleType": "승용",
       "announced": 550,
-      "applied": 655,
+      "applied": 653,
       "released": 536,
       "remaining": 14,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.27 09:45"
@@ -1127,7 +1127,7 @@
       "region": "무안군",
       "vehicleType": "승용",
       "announced": 340,
-      "applied": 388,
+      "applied": 387,
       "released": 235,
       "remaining": 105,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.30 18:00"
@@ -1228,8 +1228,8 @@
       "vehicleType": "승용",
       "announced": 1020,
       "applied": 1087,
-      "released": 995,
-      "remaining": 25,
+      "released": 1003,
+      "remaining": 17,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.19 10:00"
     },
     {
@@ -1277,10 +1277,10 @@
       "region": "문경시",
       "vehicleType": "승용",
       "announced": 302,
-      "applied": 265,
+      "applied": 341,
       "released": 229,
       "remaining": 73,
-      "note": "본공고 · 마감 2026.11.30 11:00"
+      "note": "본공고 · 마감 2026.12.15 10:00"
     },
     {
       "sido": "경북",
@@ -1398,7 +1398,7 @@
       "vehicleType": "승용",
       "announced": 244,
       "applied": 289,
-      "released": 244,
+      "released": 245,
       "remaining": 0,
       "note": "본공고 · 신청마감 · 마감 2026.11.16 14:02"
     },
@@ -1418,8 +1418,8 @@
       "vehicleType": "승용",
       "announced": 4300,
       "applied": 4285,
-      "released": 4231,
-      "remaining": 69,
+      "released": 4235,
+      "remaining": 65,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.29 09:40"
     },
     {
@@ -1448,8 +1448,8 @@
       "vehicleType": "승용",
       "announced": 375,
       "applied": 419,
-      "released": 371,
-      "remaining": 4,
+      "released": 373,
+      "remaining": 2,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.17 10:00"
     },
     {
@@ -1488,8 +1488,8 @@
       "vehicleType": "승용",
       "announced": 1576,
       "applied": 1701,
-      "released": 1552,
-      "remaining": 24,
+      "released": 1553,
+      "remaining": 23,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.27 15:00"
     },
     {
@@ -1508,8 +1508,8 @@
       "vehicleType": "승용",
       "announced": 186,
       "applied": 155,
-      "released": 149,
-      "remaining": 37,
+      "released": 150,
+      "remaining": 36,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.09.10 16:30"
     },
     {
@@ -1528,8 +1528,8 @@
       "vehicleType": "승용",
       "announced": 214,
       "applied": 149,
-      "released": 145,
-      "remaining": 69,
+      "released": 146,
+      "remaining": 68,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.16 18:00"
     },
     {
@@ -1547,7 +1547,7 @@
       "region": "하동군",
       "vehicleType": "승용",
       "announced": 160,
-      "applied": 154,
+      "applied": 153,
       "released": 119,
       "remaining": 41,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.11.27 09:02"
@@ -1588,8 +1588,8 @@
       "vehicleType": "승용",
       "announced": 133,
       "applied": 207,
-      "released": 127,
-      "remaining": 6,
+      "released": 128,
+      "remaining": 5,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.12 11:00"
     },
     {
@@ -1598,7 +1598,7 @@
       "vehicleType": "승용",
       "announced": 4200,
       "applied": 4929,
-      "released": 4804,
+      "released": 4805,
       "remaining": 0,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.08.12 18:00"
     }
