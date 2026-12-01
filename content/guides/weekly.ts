@@ -7,7 +7,7 @@ import { formatFetchedAt } from "@/lib/ev/format";
 import { EV_PORTAL } from "@/lib/ev/portal";
 import remainSnapshot from "@/data/snapshot/remain.json";
 import { regionLink } from "./timely";
-import { CARS_SNAPSHOT } from "@/data/cars";
+import { CARS, CARS_SNAPSHOT, carName } from "@/data/cars";
 import { passengerConversion } from "@/lib/ev/subsidy";
 import { getLocalPriceSnapshot } from "@/lib/ev/localPrice";
 import { historyFacts, historyFor } from "@/lib/ev/remainHistory";
@@ -654,7 +654,120 @@ ${detail}
   };
 }
 
+/**
+ * 수입 전기차 국비 글: 브랜드별 국비 범위·구간별 분포·서울 수집 지방비는 빌드 시 cars.json 에서 계산한다.
+ * 차량 가격은 쓰지 않는다(모델명에 붙은 가격 표기도 지운다). 국산/수입 구분은 아래 제작사 목록 기준.
+ */
+const DOMESTIC_MAKERS = ["현대자동차", "기아", "케이지모빌리티", "르노코리아"];
+function buildImportNationalGuide(): Guide {
+  const all = CARS_SNAPSHOT.rows.filter((r) => r.national !== null && !/단종/.test(r.model));
+  const isImport = (m: string) => !DOMESTIC_MAKERS.includes(m);
+  const imp = all.filter((r) => isImport(r.maker));
+  const dom = all.filter((r) => !isImport(r.maker));
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const clean = (m: string) => esc(m.replace(/\(\s*[\d,]+\s*만원\s*\)/g, "").replace(/\s+/g, " ").trim());
+  const med = (v: number[]) => {
+    const s = [...v].sort((a, b) => a - b);
+    return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2)) : 0;
+  };
+  const w = (v: number) => `${v.toLocaleString("ko-KR")}만원`;
+  const nat = (r: (typeof all)[number]) => r.national as number;
+  const carLink = (model: string) => {
+    const c = CARS.find((x) => x.national !== null && x.evModels?.includes(model));
+    return c ? `<a href="/car/${c.slug}">${clean(model)}</a>` : clean(model);
+  };
+  const makers = [...new Set(imp.map((r) => r.maker))]
+    .map((m) => {
+      const rs = imp.filter((r) => r.maker === m);
+      const top = [...rs].sort((a, b) => nat(b) - nat(a))[0];
+      return { m, rs, min: Math.min(...rs.map(nat)), max: nat(top), med: med(rs.map(nat)), top };
+    })
+    .sort((a, b) => b.max - a.max);
+  const brandTable = makers
+    .map((x) => `<tr><td>${esc(x.m)}</td><td>${x.rs.length}</td><td>${x.min === x.max ? w(x.min) : `${w(x.min)} ~ ${w(x.max)}`}</td><td>${w(x.med)}</td><td>${carLink(x.top.model)}</td><td>${x.top.local === null ? "공고 확인" : w(nat(x.top) + x.top.local)}</td></tr>`)
+    .join("\n");
+  const buckets: { label: string; f: (v: number) => boolean }[] = [
+    { label: "500만원 이상", f: (v) => v >= 500 },
+    { label: "400~499만원", f: (v) => v >= 400 && v < 500 },
+    { label: "300~399만원", f: (v) => v >= 300 && v < 400 },
+    { label: "200~299만원", f: (v) => v >= 200 && v < 300 },
+    { label: "200만원 미만", f: (v) => v < 200 },
+  ];
+  const bucketTable = buckets
+    .map((b) => `<tr><td>${b.label}</td><td>${imp.filter((r) => b.f(nat(r))).length}</td><td>${dom.filter((r) => b.f(nat(r))).length}</td></tr>`)
+    .join("\n");
+  const impMed = med(imp.map(nat));
+  const domMed = med(dom.map(nat));
+  const impMax = Math.max(...imp.map(nat));
+  const imp500 = imp.filter((r) => nat(r) >= 500).length;
+  const dom500 = dom.filter((r) => nat(r) >= 500).length;
+  const domMakers = [...new Set(dom.map((r) => r.maker))].join("·");
+  const discontinued = CARS_SNAPSHOT.rows.filter((r) => /단종/.test(r.model));
+  const discImp = discontinued.filter((r) => isImport(r.maker));
+  const allDiscMakers = [...new Set(discImp.map((r) => r.maker))].filter((m) => !imp.some((r) => r.maker === m));
+  const below300 = imp.filter((r) => nat(r) < 300).length;
+  const impCars = CARS.filter((c) => c.national !== null && c.evModels?.some((m) => imp.some((r) => r.model === m)));
+  const impCarLinks = impCars.map((c) => `<a href="/car/${c.slug}">${esc(carName(c))}</a>`).join(", ");
+
+  return {
+    slug: "imported-ev-national-subsidy-by-brand",
+    title: `수입 전기차 국비 한눈에: 브랜드별 국고보조금 범위와 국산 차와의 분포 비교 (${imp.length}개 트림)`,
+    description: `무공해차 통합누리집 서울 차종·모델 표 수집값으로 수입 전기차 ${makers.length}개 제작·수입사, ${imp.length}개 트림의 국비 범위와 중간값, 국비 최고 트림의 서울 국비+지방비, 국산 차와의 금액 구간별 분포를 정리했습니다. 차량 가격은 공식 표로 확인해야 합니다.`,
+    category: "차종",
+    published: "2026-12-01",
+    updated: "2026-12-01",
+    keywords: ["수입 전기차 보조금", "수입차 국고보조금", "테슬라 BMW 볼보 보조금", "수입 전기차 국비 비교"],
+    sources: [
+      { title: "무공해차 통합누리집 · 차종별 보조금(지자체별 차종·모델 보조금)", url: EV_PORTAL.remain },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>수입 전기차를 알아보면 "국비가 국산 차보다 왜 이렇게 적나"라는 질문이 먼저 나옵니다. 이 글은 ${CARS_SNAPSHOT.updatedAt} 무공해차 통합누리집 서울 차종·모델 표 수집값(승용, 단종 표시 행 제외)으로 수입 전기차 ${imp.length}개 트림의 국비를 브랜드별로 묶었습니다. 금액은 트림 행마다 정해지므로 <strong>계약할 트림 이름으로 다시 확인</strong>해야 하고, 차량 가격은 이 글에 적지 않았으니 제작·수입사 공식 표를 보세요.</p>
+
+<h2>1. 수입과 국산, 국비 구간별 분포</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>국비 구간</th><th>수입 트림</th><th>국산 트림</th></tr></thead>
+<tbody>
+${bucketTable}
+</tbody>
+</table></div>
+<p>수입 트림 국비의 중간값은 ${w(impMed)}, 국산(${esc(domMakers)}) 트림은 ${w(domMed)}입니다. 국비 500만원 이상 트림은 수입 ${imp500}개, 국산 ${dom500}개이고, 수입 트림 가운데 가장 높은 국비는 ${w(impMax)}입니다. 수입 트림 ${imp.length}개 가운데 ${below300}개(${Math.round((below300 / Math.max(imp.length, 1)) * 100)}%)가 300만원 미만입니다. 표의 구분은 누리집 제작·수입사 표기를 기준으로 했습니다.</p>
+<p>누리집 표에서 '(단종)' 표시가 붙은 행 ${discontinued.length}개(수입 ${discImp.length}개)는 계약 대상이 아닐 수 있어 집계에서 뺐습니다.${allDiscMakers.length ? ` ${allDiscMakers.map(esc).join("·")}는 수집 시점에 모든 행에 단종 표시가 있어 아래 브랜드 표에 나오지 않습니다. 새 행이 생기면 다음 수집 때 반영됩니다.` : ""}</p>
+
+<h2>2. 브랜드별 국비 범위</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>제작·수입사</th><th>트림</th><th>국비 범위</th><th>중간값</th><th>국비 최고 트림</th><th>그 트림 서울 국비+지방비</th></tr></thead>
+<tbody>
+${brandTable}
+</tbody>
+</table></div>
+<p>마지막 열은 서울 표에 함께 수집된 지방비를 더한 값이라 서울에서만 맞습니다. 다른 지역의 차종별 지방비는 그 지역 지방비 최대 × 차종 국비 ÷ ${LOCAL_REF_NATIONAL}의 비례 추정이니 지역 페이지와 공고의 공식 표로 다시 확인하세요. 같은 모델 안의 트림별 차이는 <a href="/guide/same-model-different-national-subsidy-by-trim">트림별 국비 차이</a>에 있습니다.</p>
+${impCarLinks ? `<p>이 사이트에서 차종별 해설과 지역별 예상 지원액을 볼 수 있는 수입 차종: ${impCarLinks}.</p>` : ""}
+
+<h2>3. 브랜드마다 국비가 다른 이유</h2>
+<p>국비는 지침의 산정식에 따라 트림별로 정해집니다. 주행거리·전비로 정하는 성능보조금에 배터리 관련 계수와 사후관리 계수를 곱하고, 차량 기본가격 구간에 따른 가격계수를 적용한 뒤 인센티브를 더하는 구조입니다(<a href="/guide/national-subsidy-calculation-2026">국고보조금 산정 기준</a>). 누리집 표에는 최종 금액만 있어 어느 항목이 얼마나 반영됐는지는 이 수집값으로 나눌 수 없습니다. 특정 브랜드 사례는 <a href="/guide/why-tesla-subsidy-is-low">테슬라 보조금이 낮은 이유</a>에서 다룹니다.</p>
+
+<h2>4. 국비가 낮으면 함께 줄어드는 것</h2>
+<p>서울 표에서는 차종별 지방비가 국비에 비례해 정해져 있어 국비가 낮은 트림은 지방비도 낮습니다(다른 지역은 공고 확인). 전환지원 국비(3년 이상 보유한 내연기관차 처분 시)도 국비 500만원 미만이면 국비 ÷ 500 비율로 줄어, 수입 트림 최고 국비 ${w(impMax)}이면 ${w(passengerConversion(impMax))}, 중간값 ${w(impMed)}이면 ${w(passengerConversion(impMed))}입니다(<a href="/guide/conversion-incentive-100">전환지원금 조건</a>). 보조금 합계로 비교할 때는 국비만이 아니라 이 두 항목까지 같이 봐야 합니다.</p>
+
+<h2>5. 수입 전기차 계약 전에 확인할 것</h2>
+<ul>
+<li>견적의 트림 이름이 누리집 표의 행 이름(연식 표기 포함)과 정확히 같은지</li>
+<li>같은 모델에 연식이 다른 행이 함께 있으면 출고될 차가 어느 행인지</li>
+<li>차량 기본가격과 가격계수 구간은 제작·수입사 공식 표와 공고로 확인</li>
+<li>보조금이 나오지 않을 때의 계약 처리(<a href="/guide/questions-to-ask-dealer-before-ev-contract">대리점에 확인할 질문 10가지</a>)</li>
+</ul>
+`,
+    faq: [
+      { q: "수입 전기차도 보조금을 받을 수 있나요?", a: "누리집 표에 국비가 적힌 트림이면 받을 수 있습니다. 금액은 트림 행마다 다르고 지방비·전환지원 국비도 국비에 따라 달라지니 계약할 트림 이름으로 확인하세요." },
+      { q: "같은 브랜드인데 트림마다 국비가 왜 다르죠?", a: "국비는 주행거리·전비, 배터리 관련 계수, 가격계수 등에 따라 트림 단위로 산정됩니다. 연식 표기가 다른 행도 금액이 다를 수 있습니다." },
+      { q: "표의 서울 국비+지방비를 다른 지역에도 쓸 수 있나요?", a: "아닙니다. 서울 표에서 수집한 지방비를 더한 값이라 서울에만 맞습니다. 다른 지역은 지역 페이지의 추정값과 공고의 공식 표를 확인하세요." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildImportNationalGuide(),
   buildTrimNationalGuide(),
   buildSoldOutTypesGuide(),
   buildNoticePatternGuide(),
