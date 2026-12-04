@@ -2,7 +2,7 @@
 import type { Guide } from "./index";
 import type { RemainRow } from "@/lib/ev/types";
 import { parseRemainNote, passengerRows, sidoSlugOfRow } from "@/lib/ev/remainSummary";
-import { SIDO_LIST } from "@/data/regions";
+import { SIDO_LIST, getSido, sigunguPath } from "@/data/regions";
 import { formatFetchedAt } from "@/lib/ev/format";
 import { EV_PORTAL } from "@/lib/ev/portal";
 import remainSnapshot from "@/data/snapshot/remain.json";
@@ -11,7 +11,7 @@ import { CARS, CARS_SNAPSHOT, carName } from "@/data/cars";
 import { passengerConversion } from "@/lib/ev/subsidy";
 import { getLocalPriceSnapshot } from "@/lib/ev/localPrice";
 import { historyFacts, historyFor } from "@/lib/ev/remainHistory";
-import { LOCAL_REF_NATIONAL, TOP_CAR_LABEL, headlineTotal, summarizeBySido } from "@/lib/ev/summary";
+import { LOCAL_REF_NATIONAL, TOP_CAR, TOP_CAR_LABEL, estimateLocal, headlineTotal, summarizeBySido } from "@/lib/ev/summary";
 
 const portal = { title: "무공해차 통합누리집 (충전인프라·공지사항)", url: "https://ev.or.kr" };
 const law = { title: "국가법령정보센터 · 환경친화적 자동차의 개발 및 보급 촉진에 관한 법률", url: "https://www.law.go.kr/LSW/lsInfoP.do?lsId=010026" };
@@ -766,7 +766,104 @@ ${impCarLinks ? `<p>이 사이트에서 차종별 해설과 지역별 예상 지
   };
 }
 
+/** 지방비 분포 글: 금액 구간별 시·군·구 수와 시·도 안 편차는 빌드 시 local-price.json 에서 계산한다(차종 지방비는 비례 추정) */
+function buildLocalDistributionGuide(): Guide {
+  const lp = getLocalPriceSnapshot();
+  const rows = lp.rows.filter((r) => r.amount !== null);
+  const n = (v: number) => v.toLocaleString("ko-KR");
+  const amounts = rows.map((r) => r.amount!).sort((a, b) => a - b);
+  const median = amounts[Math.floor(amounts.length / 2)];
+  const unit = (r: (typeof rows)[number]) => (r.single ? r.sido : `${r.sido}/${r.sigungu}`);
+  const units = new Set(rows.map(unit)).size;
+  const topNational = TOP_CAR?.national ?? null;
+  const name = (r: (typeof rows)[number]) => {
+    const sido = getSido(r.sido);
+    if (!sido) return r.sigungu;
+    return r.single ? `<a href="/region/${sido.slug}">${sido.short} 전역</a>` : `<a href="${sigunguPath(sido.slug, r.sigungu)}">${sido.short} ${r.sigungu}</a>`;
+  };
+  const bands: [number, number][] = [[0, 200], [200, 300], [300, 400], [400, 500], [500, 600], [600, 700], [700, Infinity]];
+  const bandRows = bands
+    .map(([lo, hi]) => {
+      const mine = rows.filter((r) => r.amount! >= lo && r.amount! < hi).sort((a, b) => b.amount! - a.amount!);
+      const label = hi === Infinity ? `${n(lo)}만원 이상` : `${n(lo)}~${n(hi - 1)}만원`;
+      if (!mine.length) return `<tr><td>${label}</td><td>0곳</td><td>0건</td><td>-</td><td>-</td></tr>`;
+      const lo2 = Math.min(...mine.map((r) => r.amount!));
+      const hi2 = Math.max(...mine.map((r) => r.amount!));
+      const est = topNational === null ? "-" : lo2 === hi2 ? `${n(estimateLocal(lo2, topNational))}만원` : `${n(estimateLocal(lo2, topNational))}~${n(estimateLocal(hi2, topNational))}만원`;
+      const seen = new Set<string>();
+      const examples = mine.filter((r) => (seen.has(unit(r)) ? false : (seen.add(unit(r)), true))).slice(0, 3).map(name).join(", ");
+      return `<tr><td>${label}</td><td>${mine.length}곳</td><td>${new Set(mine.map(unit)).size}건</td><td>${est}</td><td>${examples}</td></tr>`;
+    })
+    .join("\n");
+  const empty = bands.filter(([lo, hi]) => !rows.some((r) => r.amount! >= lo && r.amount! < hi)).map(([lo, hi]) => (hi === Infinity ? `${n(lo)}만원 이상` : `${n(lo)}~${n(hi - 1)}만원`));
+  const spread = summarizeBySido(lp.rows)
+    .filter((x) => x.min !== null && x.max !== null && x.max > x.min)
+    .sort((a, b) => b.max! - b.min! - (a.max! - a.min!));
+  const spreadText = spread.slice(0, 3).map((x) => `${x.short} ${n(x.min!)}~${n(x.max!)}만원(차이 ${n(x.max! - x.min!)}만원)`).join(", ");
+  const topSido = (f: (a: number) => boolean) => {
+    const count = new Map<string, number>();
+    for (const r of rows) if (f(r.amount!)) { const k = getSido(r.sido)?.short ?? r.sido; count.set(k, (count.get(k) ?? 0) + 1); }
+    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k}(${v}곳)`).join("·") || "해당 없음";
+  };
+  const minRow = rows.reduce((a, r) => (r.amount! < a.amount! ? r : a));
+  const maxRow = rows.reduce((a, r) => (r.amount! > a.amount! ? r : a));
+
+  return {
+    slug: "local-subsidy-distribution-by-district",
+    title: "전국 시·군·구 전기차 지방비 분포: 금액 구간별 지역 수와 같은 시·도 안의 차이",
+    description:
+      "전국 229개 시·군·구의 승용 전기차 지방비 최대액을 금액 구간으로 나눠 지역 수, 대표 차종 기준 추정 지방비, 구간별 예시 지역을 정리했습니다. 같은 시·도 안에서도 지방비 차이가 큰 곳과 이 숫자를 읽을 때 주의할 점을 함께 안내합니다.",
+    category: "지역",
+    published: "2026-12-04",
+    updated: "2026-12-04",
+    keywords: ["전기차 지방비 순위", "전기차 지방비 분포", "시군구 전기차 보조금 비교", "전기차 지방비 많은 지역"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 차종·모델 보조금", url: EV_PORTAL.localPrice },
+      { title: "무공해차 통합누리집 · 지자체별 공고·지급현황", url: EV_PORTAL.remain },
+    ],
+    body: `
+<p>전기차 보조금 중 국비는 전국이 같지만 지방비는 시·군·구마다 다릅니다. 이 글은 ${lp.updatedAt} 기준 누리집 수집값으로 전국 ${rows.length}개 시·군·구의 승용 지방비 최대액이 어떻게 분포하는지 정리했습니다. 가장 낮은 곳은 ${name(minRow)} ${n(minRow.amount!)}만원, 가장 높은 곳은 ${name(maxRow)} ${n(maxRow.amount!)}만원이고, 시·군·구를 금액순으로 세웠을 때 가운데 값은 ${n(median)}만원입니다.</p>
+<p>여기서 '지방비 최대'는 누리집 지자체별 표에서 국비가 가장 높은 차종(국비 ${n(LOCAL_REF_NATIONAL)}만원) 행의 지방비입니다. 대부분의 차종은 이보다 적게 받으므로, 실제 차종 금액은 아래 표의 추정 열과 거주지 공고 표로 확인하세요.</p>
+
+<h2>1. 금액 구간별 분포</h2>
+<p>'시·군·구 수'는 지역 단위로, '공고 수'는 같은 공고를 쓰는 지역을 하나로 센 값입니다. 서울처럼 시 전체가 공고 하나로 움직이는 곳은 구가 많아도 공고는 1건입니다. 전체 ${rows.length}곳은 공고 기준 ${units}건입니다.</p>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>지방비 최대</th><th>시·군·구 수</th><th>공고 수</th><th>${TOP_CAR ? `${TOP_CAR.model} 기준 추정` : "대표 차종 추정"}</th><th>예시(높은 순)</th></tr></thead>
+<tbody>
+${bandRows}
+</tbody>
+</table></div>
+<p>추정 열은 ${TOP_CAR_LABEL} 기준으로 지방비 최대액 × 국비 ÷ ${n(LOCAL_REF_NATIONAL)}을 계산한 비례 추정입니다. 서울은 수집값과 일치했지만 다른 지역은 공고 표로 다시 확인해야 합니다.${empty.length ? ` 이번 수집값에서 ${empty.join(", ")} 구간에 해당하는 지역은 없습니다.` : ""}</p>
+
+<p>분포를 보면 지방비 최대 300만원 미만인 시·군·구가 ${rows.filter((r) => r.amount! < 300).length}곳, 600만원 이상이 ${rows.filter((r) => r.amount! >= 600).length}곳으로 양쪽에 몰려 있고 그 사이는 ${rows.filter((r) => r.amount! >= 300 && r.amount! < 600).length}곳입니다. 300만원 미만 쪽은 ${topSido((a) => a < 300)}, 600만원 이상 쪽은 ${topSido((a) => a >= 600)} 순으로 지역이 많습니다. 다만 이 차이를 지역 예산이나 정책의 우열로 해석할 근거는 이 표에 없으며, 공고 대수와 잔여는 별개입니다.</p>
+
+<h2>2. 같은 시·도 안에서도 차이가 큰 곳</h2>
+<p>시·군별로 공고를 따로 내는 도 지역은 같은 도 안에서도 금액이 크게 갈립니다. 차이가 큰 순서로 ${spreadText || "해당 시·도가 없습니다"}입니다. 시·도 평균이나 대표값만 보고 판단하면 내 시·군과 차이가 날 수 있으니 시·군 페이지에서 직접 확인하세요. 공고 방식별 차이는 <a href="/guide/ev-subsidy-notice-patterns-by-sido">시·도별 공고 방식</a>에, 도별 시·군 비교는 각 도의 <a href="/guide/gyeonggi-ev-subsidy-by-city-2026">시·군별 비교 글</a>에 있습니다.</p>
+
+<h2>3. 이 숫자를 읽을 때 주의할 점</h2>
+<ul>
+<li><strong>금액이 높아도 물량이 남아 있다는 뜻은 아닙니다.</strong> 지방비가 높은 지역은 공고 대수가 적은 경우도 있어 잔여와 신청마감 표시를 함께 봐야 합니다.</li>
+<li><strong>지방비는 주소지 기준입니다.</strong> 금액이 높은 지역으로 신청하려면 그 지역 공고가 정한 거주 기간(대개 30일 이상, 지자체별 상이)을 채워야 합니다(<a href="/guide/ev-subsidy-common-mistakes">자주 하는 실수</a>).</li>
+<li><strong>차종별 금액은 비례합니다.</strong> 국비가 낮은 차종은 지방비도 그 비율만큼 낮아집니다. 계약할 차종의 국비는 <a href="/car">차종별 국비</a>에서 보세요.</li>
+<li><strong>추가 지원은 별도입니다.</strong> 전환지원이나 지자체 추가 인센티브는 이 표에 들어 있지 않습니다(<a href="/guide/local-extra-incentives">지자체 추가 인센티브</a>).</li>
+</ul>
+
+<h2>4. 내 지역 금액 확인하는 순서</h2>
+<ol>
+<li><a href="/region">지역별 보조금</a>에서 시·도와 시·군·구를 골라 지방비 최대, 합산 예상, 잔여를 확인합니다.</li>
+<li><a href="/calculator">보조금 계산기</a>에 차종과 지역을 넣어 비례 추정액을 봅니다.</li>
+<li>계약 전 거주지 공고문의 금액표에서 같은 차종 행을 찾아 대조합니다.</li>
+</ol>
+`,
+    faq: [
+      { q: "지방비가 가장 높은 지역은 어디인가요?", a: `${lp.updatedAt} 수집값 기준 승용 지방비 최대액이 가장 높은 곳은 ${getSido(maxRow.sido)?.short ?? ""} ${maxRow.sigungu} ${n(maxRow.amount!)}만원입니다. 다만 공고 대수와 잔여, 거주 요건을 함께 봐야 하며 값은 수집 때마다 바뀔 수 있습니다.` },
+      { q: "지방비 최대액을 받을 수 있나요?", a: `지방비 최대는 국비가 가장 높은 차종(${n(LOCAL_REF_NATIONAL)}만원) 행의 값이라 대부분의 차종은 이보다 적습니다. 차종 지방비는 국비 비율에 비례하므로 계산기나 공고 금액표로 확인하세요.` },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildLocalDistributionGuide(),
   buildImportNationalGuide(),
   buildTrimNationalGuide(),
   buildSoldOutTypesGuide(),
