@@ -862,7 +862,112 @@ ${bandRows}
   };
 }
 
+/**
+ * 마감·재개 이력 글: 신청마감 표시가 풀린 날(재개), 다시 붙은 날, 같은 시기 공고 물량·차수 변경, 지금 마감 표시가 없는 공고는
+ * 빌드 시 remain-history.json·remain.json 에서 계산한다. 같은 시기에 관측된 변화만 적고 이유는 해석하지 않는다.
+ */
+function buildReopenHistoryGuide(): Guide {
+  const snap = remainSnapshot as { fetchedAt: string; rows: RemainRow[] };
+  const at = formatFetchedAt(snap.fetchedAt);
+  const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
+  const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  const n = (v: number | null) => (v === null ? "-" : `${v.toLocaleString("ko-KR")}대`);
+  const regions = passengerRows(snap.rows)
+    .map((r) => ({ r, pts: historyFor(r) }))
+    .map((x) => ({ ...x, f: historyFacts(x.pts) }))
+    .filter((x): x is { r: RemainRow; pts: ReturnType<typeof historyFor>; f: NonNullable<ReturnType<typeof historyFacts>> } => x.f !== null);
+  type Ep = { r: RemainRow; reopen: string; reclose: string | null; open: number; change: string; closedNow: boolean };
+  const eps: Ep[] = [];
+  for (const { r, pts, f } of regions) {
+    for (let i = 1; i < pts.length; i++) {
+      if (!(pts[i - 1].closed && !pts[i].closed)) continue;
+      const reopen = pts[i].date;
+      const next = pts.slice(i + 1).find((p) => p.closed);
+      const near = f.quotaChanges.filter((c) => Math.abs(days(c.date, reopen)) <= 3);
+      const change = near.length
+        ? near
+            .map((c) => (c.from !== c.to ? `공고 ${n(c.from)}→${n(c.to)}` : `차수 ${c.roundsFrom}→${c.roundsTo}`))
+            .join(", ")
+        : "관측 안 됨";
+      eps.push({ r, reopen, reclose: next?.date ?? null, open: days(reopen, next?.date ?? f.last.date), change, closedNow: f.last.closed });
+    }
+  }
+  const total = regions.length;
+  const closedAtStart = regions.filter((x) => x.f.first.closed).length;
+  const closedNow = regions.filter((x) => x.f.last.closed).length;
+  const reopenedRegions = new Set(eps.map((e) => `${e.r.sido}|${e.r.region}`)).size;
+  const withChange = eps.filter((e) => e.change !== "관측 안 됨").length;
+  const closedAgain = eps.filter((e) => e.reclose !== null);
+  const openDays = closedAgain.map((e) => e.open).sort((a, b) => a - b);
+  const medOpen = openDays.length ? openDays[Math.floor((openDays.length - 1) / 2)] : null;
+  const within7 = closedAgain.filter((e) => e.open <= 7).length;
+  const start = regions.map((x) => x.f.first.date).sort()[0] ?? "";
+  const recent = [...eps].sort((a, b) => b.reopen.localeCompare(a.reopen)).slice(0, 12);
+  const recentTable = recent
+    .map((e) => `<tr><td>${e.r.sido} ${regionLink(e.r)}</td><td>${md(e.reopen)}</td><td>${e.reclose ? `${md(e.reclose)} (${e.open}일 뒤)` : "아직 없음"}</td><td>${e.change}</td><td>${e.closedNow ? "마감 표시" : "마감 표시 없음"}</td></tr>`)
+    .join("\n");
+  const openNow = regions
+    .filter((x) => !x.f.last.closed)
+    .map((x) => `<tr><td>${x.r.sido} ${regionLink(x.r)}</td><td>${n(x.r.announced)}</td><td>${n(x.r.remaining)}</td><td>${x.f.last.deadline || "-"}</td></tr>`)
+    .join("\n");
+
+  return {
+    slug: "ev-subsidy-reopened-regions-history",
+    title: "전기차 보조금 접수 마감 뒤 다시 열린 지역 찾는 법: 누리집 마감·재개 이력 읽기",
+    description: `누리집의 '신청마감' 표시는 한 번 붙으면 끝이 아니라 풀렸다가 다시 붙기도 합니다. ${md(start)}부터 수집한 승용 공고 ${total}곳의 마감·재개 이력을 집계해 다시 열린 횟수와 열려 있던 기간, 최근 재개된 곳, 지금 마감 표시가 없는 공고를 정리하고 지역 페이지에서 이력을 읽는 법을 안내합니다. 재개 이유는 공고문으로 확인해야 합니다.`,
+    category: "신청",
+    published: "2026-12-08",
+    updated: "2026-12-08",
+    keywords: ["전기차 보조금 재공고", "전기차 보조금 다시 접수", "전기차 보조금 마감 후 추가", "전기차 보조금 접수 재개"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 공고·지급현황", url: EV_PORTAL.remain },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>거주지 공고에 '신청마감'이 붙어 있으면 올해는 끝났다고 생각하기 쉽습니다. 하지만 누리집 값을 매일 모아 보면 마감 표시가 풀렸다가 며칠 또는 몇 주 뒤 다시 붙는 공고가 적지 않습니다. 이 글은 이 사이트가 ${md(start)}부터 수집한 승용 공고 ${total}곳의 이력으로 그 흐름을 집계했습니다. <strong>날짜는 수집한 날이고, 왜 다시 열렸는지는 수집값으로 알 수 없어 적지 않았습니다.</strong> 이유와 접수 조건은 해당 공고문으로 확인하세요.</p>
+
+<h2>1. '신청마감' 표시와 이력이 뜻하는 것</h2>
+<p>누리집 지급현황 표의 비고에는 공고별 접수 기간과 '신청마감' 같은 상태가 적힙니다. 이 사이트는 그 표시가 바뀐 날만 이력으로 남깁니다. 표시가 풀린 날을 '재개', 다시 붙은 날을 '재마감'으로 부릅니다. 수집 시각은 행정기관 처리 시각이 아니고, 표시가 풀렸다는 것만으로 지금 접수할 수 있다는 뜻도 아닙니다. 차수(몇 번째 공고인지)와 공고 물량 변화도 같은 이력에 기록됩니다(<a href="/guide/how-to-read-ev-subsidy-notice">공고문 읽는 법</a>).</p>
+
+<h2>2. 숫자로 본 마감과 재개</h2>
+<p>${at} 기준 승용 공고 ${total}곳 가운데 관측 첫날 이미 마감 표시가 있던 곳은 ${closedAtStart}곳, 지금 마감 표시가 있는 곳은 ${closedNow}곳입니다. 관측 기간에 한 번 이상 재개된 공고는 ${reopenedRegions}곳(재개 ${eps.length}회)입니다. 재개 ${eps.length}회 중 ${withChange}회는 재개일 앞뒤 3일 안에 공고 물량이나 차수 변경이 함께 관측됐습니다.${medOpen !== null ? ` 재개된 뒤 다시 마감 표시가 붙은 ${closedAgain.length}회를 보면 열려 있던 기간의 중간값은 ${medOpen}일이고, ${within7}회는 7일 안에 다시 닫혔습니다.` : ""}</p>
+<p>재개가 짧게 끝나는 경우가 있어, 마감 표시가 풀린 것을 알아도 대리점 접수 일정이 맞지 않으면 놓칠 수 있습니다. 잔여 0과 마감 표시가 따로 움직이는 점은 <a href="/guide/ev-subsidy-sold-out-region-types">잔여 물량이 먼저 0이 된 지역 유형</a>에 정리했습니다.</p>
+
+<h2>3. 최근 다시 열린 곳</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>지역</th><th>재개 표시</th><th>재마감 표시</th><th>같은 시기 관측된 변화</th><th>지금</th></tr></thead>
+<tbody>
+${recentTable}
+</tbody>
+</table></div>
+<p>'같은 시기 관측된 변화'는 재개일 앞뒤 3일 안에 기록된 공고 물량·차수 변경입니다. 두 변화가 같은 시기에 관측됐다는 뜻일 뿐 하나가 다른 하나의 이유라는 뜻은 아닙니다.</p>
+
+<h2>4. 지금 마감 표시가 없는 공고</h2>
+${openNow ? `<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>지역</th><th>공고</th><th>출고잔여</th><th>누리집 접수 기한 표시</th></tr></thead>
+<tbody>
+${openNow}
+</tbody>
+</table></div>` : "<p>수집 시점에 마감 표시가 없는 승용 공고가 없습니다.</p>"}
+<p>마감 표시가 없어도 물량이 소진됐거나 대기 접수만 받는 공고가 있습니다. 접수 가능 여부는 <a href="${EV_PORTAL.remain}" target="_blank" rel="noopener noreferrer">누리집 원표</a>와 공고문, 대리점으로 확인하세요.</p>
+
+<h2>5. 지역 페이지에서 이력 읽는 법</h2>
+<ul>
+<li>시·군 페이지의 '보조금 물량 흐름'에 공고 물량 변경일, 마감·재개 표시일, 주간 접수·출고 표가 있습니다.</li>
+<li>재개가 여러 번 기록된 지역은 공고문에서 차수별 접수 기간을 먼저 확인하세요.</li>
+<li>잔여와 접수 현황 읽는 법은 <a href="/guide/how-to-check-remaining-quota">잔여 물량 확인법</a>에 있습니다. 이 사이트는 다음 재개 시점을 예측하지 않습니다.</li>
+</ul>
+`,
+    faq: [
+      { q: "마감 표시가 풀리면 바로 신청할 수 있나요?", a: "표시가 풀렸다는 것만으로 접수 가능을 뜻하지 않습니다. 추가 공고의 접수 기간·대상·물량을 공고문에서 확인하고, 대리점을 통해 접수 가능 여부를 확인하세요." },
+      { q: "우리 지역이 다시 열릴지 미리 알 수 있나요?", a: "수집값으로는 알 수 없고 이 사이트는 예측하지 않습니다. 지자체 공고·공지와 지역 페이지의 이력을 주기적으로 확인하는 방법이 현실적입니다." },
+      { q: "표의 날짜는 지자체가 공고한 날인가요?", a: "아닙니다. 이 사이트가 누리집 값을 수집해 표시 변화를 기록한 날이라 실제 공고일·처리일과 다를 수 있습니다." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildReopenHistoryGuide(),
   buildLocalDistributionGuide(),
   buildImportNationalGuide(),
   buildTrimNationalGuide(),

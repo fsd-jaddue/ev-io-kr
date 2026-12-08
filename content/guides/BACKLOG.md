@@ -26,7 +26,7 @@
 - [x] 같은 모델인데 국비가 다른 이유: 2WD·AWD·휠 크기·배터리 트림별 국비 비교 (same-model-different-national-subsidy-by-trim, 2026-11-27 · 계열 범위·조건별 비교·트림 표는 cars.json 빌드 시 계산)
 - [x] 수입 전기차 국비 한눈에: 브랜드별 국비 분포 (imported-ev-national-subsidy-by-brand, 2026-12-01 · 브랜드별 범위·구간 분포·서울 국비+지방비는 cars.json 빌드 시 계산, 모델명 가격 표기 제거, 차량 가격 미기재)
 - [x] 전국 시·군·구 지방비 분포: 금액 구간별 지역 수와 시·도 안 편차 (local-subsidy-distribution-by-district, 2026-12-04 · 구간표·편차·분포 문장은 local-price.json 빌드 시 계산)
-- [ ] 접수 마감 뒤 다시 열린 지역 찾는 법: 마감·재개 이력 읽기 (remain-history.json 계산, 원인 해석 금지)
+- [x] 접수 마감 뒤 다시 열린 지역 찾는 법: 마감·재개 이력 읽기 (ev-subsidy-reopened-regions-history, 2026-12-08 · 재개·재마감·열린 기간·같은 시기 물량 변화·지금 마감 표시 없는 공고는 remain-history.json·remain.json 빌드 시 계산, 이유 해석 없음)
 - [ ] 보조금 신청 뒤 이사하거나 주소가 바뀌면: 확인할 절차와 문의처 (지침·공고 확인, 처리 결과 단정 금지)
 - [ ] 보조금은 누가 받나: 제조사·대리점 대리 신청과 차값 차감 구조, 계약서에서 확인할 것 (금액 단정 금지)
 - [ ] 소형·경형 전기차 보조금: 국비 구분 기준과 해당 차종 (cars.json 계산, 미확인 차종은 "공고 확인")
