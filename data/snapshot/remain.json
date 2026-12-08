@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-07T13:48:22.381Z",
+  "fetchedAt": "2026-12-08T03:38:44.980Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -7,9 +7,9 @@
       "region": "서울특별시",
       "vehicleType": "승용",
       "announced": 19648,
-      "applied": 19441,
-      "released": 19426,
-      "remaining": 222,
+      "applied": 19440,
+      "released": 19429,
+      "remaining": 219,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.11 14:00"
     },
     {
@@ -27,7 +27,7 @@
       "region": "대구광역시",
       "vehicleType": "승용",
       "announced": 5187,
-      "applied": 5554,
+      "applied": 5549,
       "released": 5476,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.10.08 17:00"
@@ -137,7 +137,7 @@
       "region": "광명시",
       "vehicleType": "승용",
       "announced": 1050,
-      "applied": 874,
+      "applied": 872,
       "released": 802,
       "remaining": 248,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.12.01 09:20"
@@ -237,7 +237,7 @@
       "region": "군포시",
       "vehicleType": "승용",
       "announced": 720,
-      "applied": 727,
+      "applied": 726,
       "released": 720,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.17 11:34"
@@ -277,7 +277,7 @@
       "region": "파주시",
       "vehicleType": "승용",
       "announced": 1640,
-      "applied": 1920,
+      "applied": 1919,
       "released": 1638,
       "remaining": 2,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.16 16:20"
@@ -287,7 +287,7 @@
       "region": "이천시",
       "vehicleType": "승용",
       "announced": 878,
-      "applied": 980,
+      "applied": 979,
       "released": 892,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.09 12:00"
@@ -337,10 +337,10 @@
       "region": "양주시",
       "vehicleType": "승용",
       "announced": 1445,
-      "applied": 1217,
+      "applied": 1212,
       "released": 1045,
       "remaining": 400,
-      "note": "본공고·추경1차·추경2차·추경3차 · 마감 2026.12.11 18:00"
+      "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.03 18:00"
     },
     {
       "sido": "경기",
@@ -357,7 +357,7 @@
       "region": "여주시",
       "vehicleType": "승용",
       "announced": 441,
-      "applied": 465,
+      "applied": 458,
       "released": 445,
       "remaining": 0,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.10.07 08:00"
@@ -717,7 +717,7 @@
       "region": "아산시",
       "vehicleType": "승용",
       "announced": 1154,
-      "applied": 1595,
+      "applied": 1593,
       "released": 1282,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.02 18:00"
@@ -817,7 +817,7 @@
       "region": "예산군",
       "vehicleType": "승용",
       "announced": 270,
-      "applied": 294,
+      "applied": 293,
       "released": 224,
       "remaining": 46,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.21 16:00"
@@ -1117,7 +1117,7 @@
       "region": "영암군",
       "vehicleType": "승용",
       "announced": 120,
-      "applied": 225,
+      "applied": 224,
       "released": 94,
       "remaining": 26,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.12.07 18:00"
@@ -1197,7 +1197,7 @@
       "region": "포항시",
       "vehicleType": "승용",
       "announced": 1084,
-      "applied": 1626,
+      "applied": 1617,
       "released": 1238,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.08.07 18:00"
@@ -1227,8 +1227,8 @@
       "region": "안동시",
       "vehicleType": "승용",
       "announced": 1020,
-      "applied": 1076,
-      "released": 1030,
+      "applied": 1075,
+      "released": 1031,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.19 10:00"
     },
@@ -1247,7 +1247,7 @@
       "region": "영주시",
       "vehicleType": "승용",
       "announced": 70,
-      "applied": 571,
+      "applied": 567,
       "released": 479,
       "remaining": 0,
       "note": "본공고 · 신청마감 · 마감 2026.10.15 16:01"
@@ -1257,7 +1257,7 @@
       "region": "영천시",
       "vehicleType": "승용",
       "announced": 728,
-      "applied": 437,
+      "applied": 435,
       "released": 428,
       "remaining": 300,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.30 18:00"
@@ -1277,9 +1277,9 @@
       "region": "문경시",
       "vehicleType": "승용",
       "announced": 302,
-      "applied": 333,
-      "released": 244,
-      "remaining": 58,
+      "applied": 332,
+      "released": 257,
+      "remaining": 45,
       "note": "본공고 · 마감 2026.12.15 10:00"
     },
     {
@@ -1287,7 +1287,7 @@
       "region": "경산시",
       "vehicleType": "승용",
       "announced": 750,
-      "applied": 900,
+      "applied": 894,
       "released": 750,
       "remaining": 0,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.07.10 18:00"
@@ -1327,7 +1327,7 @@
       "region": "영덕군",
       "vehicleType": "승용",
       "announced": 126,
-      "applied": 146,
+      "applied": 145,
       "released": 138,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.21 10:21"
@@ -1347,7 +1347,7 @@
       "region": "고령군",
       "vehicleType": "승용",
       "announced": 118,
-      "applied": 151,
+      "applied": 150,
       "released": 133,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.01 16:00"
@@ -1407,7 +1407,7 @@
       "region": "울릉군",
       "vehicleType": "승용",
       "announced": 144,
-      "applied": 210,
+      "applied": 209,
       "released": 142,
       "remaining": 2,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.17 18:00"
@@ -1448,7 +1448,7 @@
       "vehicleType": "승용",
       "announced": 375,
       "applied": 416,
-      "released": 380,
+      "released": 381,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.17 10:00"
     },
@@ -1457,7 +1457,7 @@
       "region": "김해시",
       "vehicleType": "승용",
       "announced": 2495,
-      "applied": 2468,
+      "applied": 2466,
       "released": 2442,
       "remaining": 53,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.10.08 16:40"
@@ -1487,8 +1487,8 @@
       "region": "양산시",
       "vehicleType": "승용",
       "announced": 1576,
-      "applied": 1692,
-      "released": 1617,
+      "applied": 1690,
+      "released": 1632,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.27 15:00"
     },
@@ -1588,8 +1588,8 @@
       "vehicleType": "승용",
       "announced": 133,
       "applied": 207,
-      "released": 132,
-      "remaining": 1,
+      "released": 134,
+      "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.12 11:00"
     },
     {
