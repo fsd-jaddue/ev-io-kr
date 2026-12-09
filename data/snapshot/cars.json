@@ -639,9 +639,9 @@
       "carClass": "전기승용 일반승용",
       "maker": "테슬라코리아",
       "model": "Model 3 Premium Long Range RWD",
-      "national": 420,
+      "national": 210,
       "local": 126,
-      "conversionNational": 84
+      "conversionNational": 42
     },
     {
       "carClass": "전기승용 일반승용",
