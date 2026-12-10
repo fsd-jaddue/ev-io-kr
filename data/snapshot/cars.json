@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-10",
   "region": "서울특별시",
   "note": "scripts/fetch-snapshot.ts 가 ev.or.kr '지자체별 차종·모델 보조금'(서울) 그리드에서 승용 일반승용 모델별 국비를 수집해 채웁니다. rows 가 비어 있으면 data/cars.ts 의 수기값만 사용됩니다.",
   "rows": [
@@ -118,7 +118,7 @@
     {
       "carClass": "전기승용 일반승용",
       "maker": "BMW",
-      "model": "iX1 eDrive20(11HM)",
+      "model": "iX1 eDrive20 (11HM)",
       "national": 235,
       "local": 70,
       "conversionNational": 47
@@ -142,7 +142,7 @@
     {
       "carClass": "전기승용 일반승용",
       "maker": "BMW",
-      "model": "iX2 eDrive20(71GN)",
+      "model": "iX2 eDrive20 (71GN)",
       "national": 239,
       "local": 71,
       "conversionNational": 48
@@ -518,7 +518,7 @@
     {
       "carClass": "전기승용 일반승용",
       "maker": "볼보자동차코리아",
-      "model": "볼보 EX30 Single Motor ER",
+      "model": "EX30 Single Motor ER",
       "national": 247,
       "local": 74,
       "conversionNational": 49
@@ -526,7 +526,7 @@
     {
       "carClass": "전기승용 일반승용",
       "maker": "볼보자동차코리아",
-      "model": "볼보 EX30CC Twin Motor Perf",
+      "model": "EX30CC Twin Motor Perf",
       "national": 222,
       "local": 66,
       "conversionNational": 44
@@ -639,9 +639,9 @@
       "carClass": "전기승용 일반승용",
       "maker": "테슬라코리아",
       "model": "Model 3 Premium Long Range RWD",
-      "national": 210,
+      "national": 420,
       "local": 126,
-      "conversionNational": 42
+      "conversionNational": 84
     },
     {
       "carClass": "전기승용 일반승용",
@@ -686,7 +686,7 @@
     {
       "carClass": "전기승용 일반승용",
       "maker": "테슬라코리아",
-      "model": "Model Y Long Range(2025)",
+      "model": "Model Y Long Range (2025)",
       "national": 210,
       "local": 63,
       "conversionNational": 42
@@ -718,7 +718,7 @@
     {
       "carClass": "전기승용 일반승용",
       "maker": "테슬라코리아",
-      "model": "Model Y RWD(2025)",
+      "model": "Model Y RWD (2025)",
       "national": 170,
       "local": 51,
       "conversionNational": 34
@@ -738,6 +738,14 @@
       "national": 432,
       "local": 129,
       "conversionNational": 86
+    },
+    {
+      "carClass": "전기승용 일반승용",
+      "maker": "폭스바겐그룹코리아",
+      "model": "ID.5 Pro",
+      "national": 473,
+      "local": 141,
+      "conversionNational": 95
     },
     {
       "carClass": "전기승용 일반승용",
@@ -762,14 +770,6 @@
       "national": 220,
       "local": 66,
       "conversionNational": 44
-    },
-    {
-      "carClass": "전기승용 일반승용",
-      "maker": "폭스바겐그룹코리아",
-      "model": "iD.5 Pro",
-      "national": 473,
-      "local": 141,
-      "conversionNational": 95
     },
     {
       "carClass": "전기승용 일반승용",
