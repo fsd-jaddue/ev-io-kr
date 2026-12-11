@@ -966,7 +966,80 @@ ${openNow}
   };
 }
 
+/** 이사 글: 공고 방식별 시·도·시·군·구 수는 빌드 시 local-price 스냅샷에서 계산한다. 처리 결과는 단정하지 않는다 */
+function buildMovingGuide(): Guide {
+  const lp = getLocalPriceSnapshot();
+  const summaries = summarizeBySido(lp.rows).filter((x) => x.known > 0);
+  const single = summaries.filter((x) => x.uniform);
+  const perCity = summaries.filter((x) => !x.uniform);
+  const districts = (xs: typeof summaries) => xs.reduce((a, x) => a + x.count, 0);
+
+  return {
+    slug: "moving-after-ev-subsidy-application",
+    title: "전기차 보조금 신청 뒤 이사하면: 접수·선정·출고·지급 단계별로 확인할 것과 문의처",
+    description:
+      "전기차 보조금은 주소지 공고 기준이라, 신청한 뒤 지급 전에 주소가 바뀌면 처리가 달라질 수 있습니다. 같은 공고 안 이사인지 다른 공고로 넘어가는지 구분하는 법, 접수·선정·출고·지급 단계별로 확인할 것, 지급 뒤 이사할 때 볼 조항을 정리했습니다. 처리 결과는 지자체 공고와 담당 부서 답변이 기준입니다.",
+    category: "신청",
+    published: "2026-12-11",
+    updated: "2026-12-11",
+    keywords: ["전기차 보조금 이사", "전기차 보조금 주소 변경", "보조금 신청 후 전입", "전기차 보조금 주소 이전"],
+    sources: [
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+      { title: "무공해차 통합누리집 · 지자체별 차종·모델 보조금", url: EV_PORTAL.localPrice },
+    ],
+    body: `
+<p>지방비는 주민등록상 주소지(법인은 사업장 소재지) 공고를 따릅니다. 그래서 보조금을 신청한 뒤 차를 받고 지급이 끝나기 전에 이사하면 "어느 공고로 처리되느냐"가 문제가 됩니다. 이 글은 이사 시점을 단계별로 나눠 확인할 것을 정리했습니다. 처리 방식은 지침과 지자체 공고, 담당 부서 판단에 따라 다르므로 아래 내용은 <strong>무엇을 물어봐야 하는지</strong>를 정리한 것이고 결과를 보장하지 않습니다. 보조금을 더 받으려고 주소를 옮기는 경우는 <a href="/guide/seoul-vs-gyeonggi-vs-rural">지역별 차이 글</a>에서 따로 다룹니다.</p>
+
+<h2>1. 먼저 구분할 것: 같은 공고 안인가</h2>
+<p>이사가 공고를 바꾸는지는 시·도의 공고 방식에 따라 다릅니다. ${lp.updatedAt} 누리집 수집값 기준입니다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>공고 방식</th><th>시·도</th><th>시·군·구 수</th><th>시·도 안 이사</th></tr></thead>
+<tbody>
+<tr><td>시·도 단일 공고</td><td>${single.map((x) => x.short).join("·")}</td><td>${districts(single)}곳</td><td>구·군을 옮겨도 같은 공고</td></tr>
+<tr><td>시·군별 공고</td><td>${perCity.map((x) => x.short).join("·")}</td><td>${districts(perCity)}곳</td><td>시·군 경계를 넘으면 다른 공고</td></tr>
+</tbody>
+</table></div>
+<p>같은 공고 안의 이사라면 금액과 물량은 그대로이고 주소 표기와 서류만 맞추면 되는 경우가 많습니다. 다른 시·도로 가거나, 도 지역에서 시·군 경계를 넘으면 공고가 바뀌므로 아래 단계별 확인이 필요합니다. 공고 방식은 <a href="/guide/ev-subsidy-notice-patterns-by-sido">시·도별 공고 방식</a>에 정리돼 있습니다.</p>
+
+<h2>2. 단계별로 확인할 것</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>이사 시점</th><th>문제가 되는 지점</th><th>확인할 곳</th></tr></thead>
+<tbody>
+<tr><td>접수 전</td><td>새 주소지 공고의 거주 기간(대개 30일 이상, 지자체별 상이) 충족 여부</td><td>새 주소지 공고문</td></tr>
+<tr><td>접수 뒤 선정 전</td><td>기존 접수를 유지할 수 있는지, 취소 뒤 새 주소지에 다시 접수해야 하는지</td><td>기존 지자체 담당 부서, 대리점</td></tr>
+<tr><td>선정 뒤 출고 전</td><td>차량 등록 주소가 선정 지자체와 달라지는 문제, 선정 유지 여부</td><td>선정 지자체 담당 부서</td></tr>
+<tr><td>출고·등록 뒤 지급 전</td><td>등록증 주소와 신청 주소 불일치로 지급이 보류될 수 있음</td><td>대리점(지급 신청 담당), 지자체</td></tr>
+<tr><td>지급 뒤</td><td>관내 운행 기간 등 공고의 사후 조건</td><td>지급 지자체 공고문</td></tr>
+</tbody>
+</table></div>
+
+<h2>3. 접수부터 지급 전까지: 이사 계획을 먼저 알린다</h2>
+<p>신청서와 계약서, 차량 등록증의 명의와 주소는 서로 맞아야 합니다. 출고·등록 뒤 지급 신청 서류를 낼 때 등록증의 주소가 신청 때와 달라지면 지급이 보류될 수 있다는 점은 <a href="/guide/ev-subsidy-documents-checklist">서류 체크리스트</a>에서도 짚었습니다. 이사 날짜가 정해졌다면 접수 전에 대리점에 알리고, 어느 주소로 접수·등록할지 먼저 정하는 것이 안전합니다.</p>
+<p>이미 접수나 선정이 끝난 뒤라면 전입 신고 전에 선정 지자체 담당 부서에 처리 방법을 묻는 것이 순서입니다. 전입을 먼저 해 버리면 기존 공고의 거주 요건과 새 공고의 거주 요건을 모두 채우지 못하는 상태가 될 수 있습니다. 담당 부서 연락처는 공고문 하단에 있습니다(<a href="/guide/how-to-read-ev-subsidy-notice">공고문 읽는 법</a>).</p>
+<p>새 주소지에서 다시 접수하게 되면 금액과 물량을 처음부터 다시 확인해야 합니다. 새 공고의 지방비, 출고잔여와 신청마감 표시, 접수 기간이 기존 공고와 다를 수 있고, 재접수 순번은 새로 매겨지는 것이 일반적입니다. 새 주소지 공고가 이미 마감됐다면 추경이나 취소분 재공고를 기다려야 할 수도 있습니다(<a href="/guide/ev-subsidy-selection-cancellation-reasons">선정 취소·반려 유형</a>).</p>
+
+<h2>4. 지급 뒤 이사: 환수 사유인가</h2>
+<p>다른 지역으로 이사하는 것 자체는 환수 사유가 아닙니다. 다만 일정 기간 관내 운행이나 신고를 요구하는 지자체 공고가 있으니, 지급받은 지자체 공고의 사후 관리 조항을 확인하세요. 의무운행기간 8년 동안 수출·말소처럼 환수가 생기는 경우와 국내 매매처럼 승계되는 경우는 <a href="/guide/delivery-deadline-mandatory-period-refund">출고기한·의무운행 정리</a>에 있습니다.</p>
+
+<h2>5. 담당 부서에 물어볼 질문</h2>
+<ul>
+<li>이사하면 지금 접수(또는 선정)가 유지되는가, 취소 뒤 새 주소지에서 다시 접수해야 하는가</li>
+<li>지방비는 어느 지자체 공고 금액으로 지급되는가</li>
+<li>전입 신고와 차량 등록 중 어느 것을 먼저 해야 하는가</li>
+<li>지급 뒤 관내 운행 기간이나 신고 의무가 있는가</li>
+</ul>
+<p>답은 문자나 공문처럼 남는 형태로 받아 두세요. 새 주소지의 금액과 잔여는 <a href="/region">지역별 보조금</a>에서 미리 볼 수 있습니다.</p>
+`,
+    faq: [
+      { q: "선정된 뒤 다른 시로 이사하면 보조금이 취소되나요?", a: "지자체마다 처리가 다릅니다. 선정 유지 여부와 새 주소지에서 다시 접수해야 하는지는 선정 지자체 담당 부서에 전입 신고 전에 확인하세요." },
+      { q: "서울 안에서 구만 옮기면 문제가 없나요?", a: "누리집 수집값 기준 서울은 시 전체가 공고 하나로 운영돼 구를 옮겨도 같은 공고입니다. 다만 신청서·등록증의 주소 표기는 맞아야 하므로 대리점에 알리세요." },
+      { q: "보조금을 받은 뒤 이사하면 돌려줘야 하나요?", a: "이사 자체는 환수 사유가 아닙니다. 다만 관내 운행 기간 같은 사후 조건을 둔 공고가 있으니 지급받은 지자체 공고를 확인하세요." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildMovingGuide(),
   buildReopenHistoryGuide(),
   buildLocalDistributionGuide(),
   buildImportNationalGuide(),
