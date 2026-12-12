@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-11T21:01:50.532Z",
+  "fetchedAt": "2026-12-12T11:14:11.409Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -1547,7 +1547,7 @@
       "region": "하동군",
       "vehicleType": "승용",
       "announced": 160,
-      "applied": 146,
+      "applied": 145,
       "released": 122,
       "remaining": 38,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.11.27 09:02"
