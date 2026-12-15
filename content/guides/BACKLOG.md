@@ -28,7 +28,7 @@
 - [x] 전국 시·군·구 지방비 분포: 금액 구간별 지역 수와 시·도 안 편차 (local-subsidy-distribution-by-district, 2026-12-04 · 구간표·편차·분포 문장은 local-price.json 빌드 시 계산)
 - [x] 접수 마감 뒤 다시 열린 지역 찾는 법: 마감·재개 이력 읽기 (ev-subsidy-reopened-regions-history, 2026-12-08 · 재개·재마감·열린 기간·같은 시기 물량 변화·지금 마감 표시 없는 공고는 remain-history.json·remain.json 빌드 시 계산, 이유 해석 없음)
 - [x] 보조금 신청 뒤 이사하거나 주소가 바뀌면: 확인할 절차와 문의처 (moving-after-ev-subsidy-application, 2026-12-11 · 공고 방식별 시·도 표는 local-price 빌드 시 계산)
-- [ ] 보조금은 누가 받나: 제조사·대리점 대리 신청과 차값 차감 구조, 계약서에서 확인할 것 (금액 단정 금지)
+- [x] 보조금은 누가 받나: 제조사·대리점 대리 신청과 차값 차감 구조, 계약서에서 확인할 것 (who-receives-ev-subsidy-dealer-deduction, 2026-12-15 · 금액 미기재, 같은 날 apply.ts·sido-intro.ts 의 "의무운행 2년" 잔존 문장 정정)
 - [ ] 소형·경형 전기차 보조금: 국비 구분 기준과 해당 차종 (cars.json 계산, 미확인 차종은 "공고 확인")
 - [ ] 공고 대비 출고 비율로 보는 시·도별 진행 상황 (remain.json 계산, 원인은 추정으로 표기)
 
