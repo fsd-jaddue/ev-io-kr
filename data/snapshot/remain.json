@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-16T15:29:46.817Z",
+  "fetchedAt": "2026-12-17T01:49:36.481Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -197,7 +197,7 @@
       "region": "구리시",
       "vehicleType": "승용",
       "announced": 840,
-      "applied": 728,
+      "applied": 727,
       "released": 724,
       "remaining": 116,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.11.09 11:00"
@@ -217,7 +217,7 @@
       "region": "오산시",
       "vehicleType": "승용",
       "announced": 801,
-      "applied": 861,
+      "applied": 860,
       "released": 801,
       "remaining": 0,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.09.21 16:05"
@@ -327,7 +327,7 @@
       "region": "광주시",
       "vehicleType": "승용",
       "announced": 1701,
-      "applied": 1303,
+      "applied": 1302,
       "released": 1286,
       "remaining": 415,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.01 10:04"
@@ -567,7 +567,7 @@
       "region": "청주시",
       "vehicleType": "승용",
       "announced": 2250,
-      "applied": 3189,
+      "applied": 3188,
       "released": 2779,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.15 11:26"
@@ -817,7 +817,7 @@
       "region": "태안군",
       "vehicleType": "승용",
       "announced": 277,
-      "applied": 273,
+      "applied": 268,
       "released": 255,
       "remaining": 22,
       "note": "본공고·추경3차 · 신청마감 · 마감 2026.10.12 11:00"
@@ -1108,8 +1108,8 @@
       "vehicleType": "승용",
       "announced": 120,
       "applied": 195,
-      "released": 108,
-      "remaining": 12,
+      "released": 116,
+      "remaining": 4,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.12.07 18:00"
     },
     {
