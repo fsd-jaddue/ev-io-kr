@@ -1038,7 +1038,95 @@ function buildMovingGuide(): Guide {
   };
 }
 
+/** 비례 관계 글: 서울 수집값(cars.json)과 추정식(estimateLocal) 대조는 빌드 시 계산한다. 다른 지역은 검증하지 않았음을 밝힌다 */
+function buildProportionalCheckGuide(): Guide {
+  const seoulMax = getLocalPriceSnapshot().rows.find((r) => r.sido === "seoul")?.amount ?? null;
+  // 지방비 0원 행은 누리집에 새로 올라와 지방비가 아직 정해지지 않은 모델이라 테스트(tests/subsidy.test.ts)와 같이 대조에서 뺀다
+  const zero = CARS_SNAPSHOT.rows.filter((r) => r.national !== null && r.local === 0).length;
+  const rows = CARS_SNAPSHOT.rows.filter((r) => r.national !== null && r.local !== null && r.local > 0);
+  const n = (v: number) => v.toLocaleString("ko-KR");
+  const est = (national: number) => (seoulMax === null ? null : estimateLocal(seoulMax, national));
+  const diffs = rows.map((r) => { const e = est(r.national!); return e === null ? null : r.local! - e; }).filter((d): d is number => d !== null);
+  const exact = diffs.filter((d) => d === 0).length;
+  const one = diffs.filter((d) => Math.abs(d) === 1).length;
+  const more = diffs.filter((d) => Math.abs(d) > 1).length;
+  const wrong580 = seoulMax === null ? [] : rows.map((r) => Math.abs(Math.round((seoulMax * Math.min(r.national!, 580)) / 580) - r.local!));
+  const wrongMax = wrong580.length ? Math.max(...wrong580) : 0;
+  const conv = rows.filter((r) => r.conversionNational !== null && r.conversionNational !== undefined);
+  const convOk = conv.filter((r) => r.conversionNational === passengerConversion(r.national!)).length;
+  // 국비 구간 전체를 보여 주도록 서로 다른 국비 값에서 고르게 10행
+  const byNational = [...new Map(rows.filter((r) => !/단종/.test(r.model)).map((r) => [r.national!, r])).values()].sort((a, b) => b.national! - a.national!);
+  const step = Math.max(1, Math.floor(byNational.length / 10));
+  const sample = byNational.filter((_, i) => i % step === 0).slice(0, 10);
+  const table = sample
+    .map((r) => {
+      const e = est(r.national!);
+      return `<tr><td>${r.maker} ${r.model}</td><td>${n(r.national!)}</td><td>${n(r.local!)}</td><td>${e === null ? "-" : n(e)}</td><td>${e === null ? "-" : (r.local! - e > 0 ? "+" : "") + (r.local! - e)}</td><td>${r.conversionNational ?? "-"}</td></tr>`;
+    })
+    .join("\n");
+
+  return {
+    slug: "national-local-subsidy-proportion-check",
+    title: `국비와 지방비는 비례할까: 서울 수집값 ${rows.length}행으로 확인한 이 사이트의 차종별 지방비 추정식`,
+    description:
+      "이 사이트는 차종별 지방비를 '지역 최대 지방비 × 국비 ÷ 최고 국비'로 추정합니다. 누리집 서울 차종·모델 표 수집값 전체와 대조한 결과, 어떤 분모를 써야 맞는지, 전환지원 국비 계산식이 맞는지, 다른 지역에 쓸 때 무엇을 조심해야 하는지 정리했습니다.",
+    category: "기본",
+    published: "2026-12-18",
+    updated: "2026-12-18",
+    keywords: ["전기차 지방비 계산", "지방비 국비 비례", "전기차 보조금 계산 방법", "차종별 지방비"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 차종·모델 보조금", url: EV_PORTAL.localPrice },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>지역 페이지와 <a href="/calculator">보조금 계산기</a>의 차종별 지방비는 수집값이 아니라 추정치입니다. 누리집이 지역마다 '지방비 최대' 한 값만 크게 보여 주기 때문에, 이 사이트는 차종 지방비를 <strong>지역 최대 지방비 × 차종 국비 ÷ ${n(LOCAL_REF_NATIONAL)}</strong>으로 계산합니다. ${n(LOCAL_REF_NATIONAL)}은 수집 목록에서 가장 높은 국비이고, 지역 '지방비 최대'가 바로 이 차종 행의 값입니다. 이 글은 이 식이 실제 수집값과 맞는지 ${CARS_SNAPSHOT.updatedAt} 누리집 ${CARS_SNAPSHOT.region} 차종·모델 표 ${rows.length}행 전체와 대조한 결과입니다.</p>
+
+<h2>1. 서울 ${rows.length}행 대조 결과</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>비교</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>추정식(분모 ${n(LOCAL_REF_NATIONAL)})과 정확히 같은 행</td><td>${exact}행</td></tr>
+<tr><td>1만원 차이(반올림 차이)</td><td>${one}행</td></tr>
+<tr><td>2만원 이상 차이</td><td>${more}행</td></tr>
+<tr><td>분모를 국비 상한 580으로 쓸 때 최대 오차</td><td>${n(wrongMax)}만원</td></tr>
+<tr><td>전환지원 국비가 계산식과 같은 행</td><td>${convOk}/${conv.length}행</td></tr>
+</tbody>
+</table></div>
+<p>서울 지방비 최대 ${seoulMax === null ? "-" : n(seoulMax)}만원 기준으로 모든 행이 1만원 안에서 맞았습니다. 1만원 차이는 반올림 방식 차이로 보입니다.${zero ? ` 지방비가 0원으로 표시된 ${zero}행은 새로 등록돼 지방비가 아직 정해지지 않은 모델이라 대조에서 뺐습니다.` : ""} 반대로 국비 상한 580만원을 분모로 쓰면 최대 ${n(wrongMax)}만원까지 어긋나므로, 이 사이트는 580으로 나누지 않습니다. 이 대조는 저장소 테스트로 고정해 두어 사이트를 고칠 때마다 다시 확인합니다.</p>
+
+<h2>2. 국비 구간별 예시</h2>
+<p>국비가 높은 차종부터 낮은 차종까지 고르게 고른 ${sample.length}행입니다. 단위는 만원입니다.</p>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>모델(누리집 표기)</th><th>국비</th><th>서울 지방비(수집)</th><th>비례 추정</th><th>차이</th><th>전환지원 국비</th></tr></thead>
+<tbody>
+${table}
+</tbody>
+</table></div>
+<p>국비가 절반이면 지방비도 대략 절반입니다. 같은 모델의 트림별 차이는 <a href="/guide/same-model-different-national-subsidy-by-trim">트림별 국비 비교</a>에 있습니다.</p>
+
+<h2>3. 전환지원 국비 계산식</h2>
+<p>전환지원 국비는 국비 500만원 이상 차종에서 100만원, 그 미만은 100 × 국비 ÷ 500을 반올림한 금액입니다. 서울 표의 전환지원 열 ${conv.length}행 가운데 ${convOk}행이 이 식과 같았습니다. 자격(본인 명의로 3년 이상 보유한 내연기관차 처분, 하이브리드 제외, 가족 거래 제한)은 <a href="/guide/conversion-incentive-100">전환지원금 조건</a>에서 확인하세요.</p>
+
+<h2>4. 다른 지역에 쓸 때 주의할 점</h2>
+<ul>
+<li><strong>검증한 것은 서울뿐입니다.</strong> 다른 지역은 차종별 표를 수집하지 않아 같은 방식이라고 확인하지 못했습니다. 화면에는 항상 "비례 추정"으로 표시합니다.</li>
+<li>지자체가 지방비를 정액으로 주거나 비례 방식을 다르게 적용하면 추정과 달라집니다.</li>
+<li>지자체 추가 인센티브(다자녀·청년 등)는 이 식에 들어 있지 않습니다(<a href="/guide/local-extra-incentives">지자체 추가 인센티브</a>).</li>
+<li>계약 전에는 거주지 공고문 금액표에서 같은 차종 행을 찾아 대조하세요(<a href="/guide/how-to-read-ev-subsidy-notice">공고문 읽는 법</a>).</li>
+</ul>
+
+<h2>5. 이 사이트에서 이 식이 쓰이는 곳</h2>
+<p>지역 페이지 상단의 '합산 예상'은 ${TOP_CAR_LABEL}에 이 식으로 구한 지방비를 더한 값입니다. 예전처럼 '지방비 최대 + 국비 상한'을 더하면 서로 다른 차종의 금액을 섞게 되어 실제보다 크게 나오므로 쓰지 않습니다. 지역 페이지의 차종별 표와 계산기의 지방비도 같은 식을 쓰며, 서울은 수집값과 일치하고 다른 지역은 추정이라는 안내를 함께 붙입니다. 지역 최대 지방비 자체는 누리집 수집값이고, 수집에 실패한 지역은 수기 자료의 기준일을 따로 표시합니다. 지역별 금액 분포는 <a href="/guide/local-subsidy-distribution-by-district">전국 지방비 분포</a>에서 볼 수 있습니다.</p>
+`,
+    faq: [
+      { q: "계산기의 지방비가 공고문과 다르면 어느 쪽이 맞나요?", a: "공고문이 기준입니다. 계산기 지방비는 지역 최대 지방비에 국비 비율을 곱한 추정이라, 서울 외 지역에서는 공고 표와 다를 수 있습니다." },
+      { q: "왜 국비 상한 580만원이 아니라 다른 값으로 나누나요?", a: `지역 '지방비 최대'는 수집 목록에서 국비가 가장 높은 차종(${n(LOCAL_REF_NATIONAL)}만원) 행의 값이기 때문입니다. 서울 수집값과 대조하면 이 값으로 나눌 때 모든 행이 1만원 안에서 맞고, 580으로 나누면 최대 ${n(wrongMax)}만원까지 어긋납니다.` },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildProportionalCheckGuide(),
   {
     slug: "who-receives-ev-subsidy-dealer-deduction",
     title: "전기차 보조금은 누가 받나: 대리점 대리 신청과 차값 차감 구조, 계약서에서 확인할 것",
