@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-18T00:46:36.552Z",
+  "fetchedAt": "2026-12-18T06:44:52.988Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -577,7 +577,7 @@
       "region": "충주시",
       "vehicleType": "승용",
       "announced": 1020,
-      "applied": 1225,
+      "applied": 1224,
       "released": 1032,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.01 10:00"
@@ -1108,7 +1108,7 @@
       "vehicleType": "승용",
       "announced": 120,
       "applied": 195,
-      "released": 123,
+      "released": 127,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.12.07 18:00"
     },
@@ -1478,7 +1478,7 @@
       "vehicleType": "승용",
       "announced": 1576,
       "applied": 1687,
-      "released": 1668,
+      "released": 1669,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.27 15:00"
     },
@@ -1518,8 +1518,8 @@
       "vehicleType": "승용",
       "announced": 214,
       "applied": 149,
-      "released": 148,
-      "remaining": 66,
+      "released": 149,
+      "remaining": 65,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.16 18:00"
     },
     {
