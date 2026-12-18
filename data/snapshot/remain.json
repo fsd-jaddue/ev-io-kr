@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-18T06:44:52.988Z",
+  "fetchedAt": "2026-12-18T14:00:56.852Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -27,7 +27,7 @@
       "region": "대구광역시",
       "vehicleType": "승용",
       "announced": 5187,
-      "applied": 5544,
+      "applied": 5541,
       "released": 5476,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.12.11 17:00"
@@ -338,8 +338,8 @@
       "vehicleType": "승용",
       "announced": 1445,
       "applied": 1208,
-      "released": 1077,
-      "remaining": 368,
+      "released": 1082,
+      "remaining": 363,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.03 18:00"
     },
     {
@@ -1108,7 +1108,7 @@
       "vehicleType": "승용",
       "announced": 120,
       "applied": 195,
-      "released": 127,
+      "released": 131,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.12.07 18:00"
     },
@@ -1577,7 +1577,7 @@
       "region": "합천군",
       "vehicleType": "승용",
       "announced": 133,
-      "applied": 204,
+      "applied": 203,
       "released": 135,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.12 11:00"
