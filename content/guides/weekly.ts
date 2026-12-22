@@ -1125,7 +1125,139 @@ ${table}
   };
 }
 
+/**
+ * 전환지원 국비 차등 글: 구간별 트림 수·제작사별 범위·차종 페이지 표는 빌드 시 cars.json 에서 계산한다.
+ * 전환지원 국비는 수집값(conversionNational)이 있으면 그 값, 없으면 passengerConversion(국비). 단종 표시 행은 뺀다.
+ */
+function buildConversionShortfallGuide(): Guide {
+  const rows = CARS_SNAPSHOT.rows.filter((r) => r.national !== null && !/단종/.test(r.model));
+  const nat = (r: (typeof rows)[number]) => r.national as number;
+  const conv = (r: (typeof rows)[number]) => r.conversionNational ?? passengerConversion(nat(r));
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const clean = (m: string) => esc(m.replace(/\(\s*[\d,]+\s*만원\s*\)/g, "").replace(/\s+/g, " ").trim());
+  const w = (v: number) => `${v.toLocaleString("ko-KR")}만원`;
+  const pct = (a: number, b: number) => Math.round((a / Math.max(b, 1)) * 100);
+  const med = (v: number[]) => {
+    const s = [...v].sort((a, b) => a - b);
+    return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : Math.round((s[s.length / 2 - 1] + s[s.length / 2]) / 2)) : 0;
+  };
+  const isDom = (m: string) => DOMESTIC_MAKERS.includes(m);
+  const under = rows.filter((r) => conv(r) < 100);
+  const below500 = rows.filter((r) => nat(r) < 500);
+  const roundedUp = below500.filter((r) => conv(r) >= 100);
+  const collected = rows.filter((r) => r.conversionNational !== null && r.conversionNational !== undefined);
+  const formulaOk = collected.filter((r) => r.conversionNational === passengerConversion(nat(r))).length;
+  const discontinued = CARS_SNAPSHOT.rows.length - CARS_SNAPSHOT.rows.filter((r) => !/단종/.test(r.model)).length;
+
+  const buckets: { label: string; f: (v: number) => boolean }[] = [
+    { label: "100만원(전액)", f: (v) => v >= 100 },
+    { label: "80~99만원", f: (v) => v >= 80 && v < 100 },
+    { label: "60~79만원", f: (v) => v >= 60 && v < 80 },
+    { label: "40~59만원", f: (v) => v >= 40 && v < 60 },
+    { label: "40만원 미만", f: (v) => v < 40 },
+  ];
+  const bucketTable = buckets
+    .map((b) => {
+      const d = rows.filter((r) => isDom(r.maker) && b.f(conv(r))).length;
+      const i = rows.filter((r) => !isDom(r.maker) && b.f(conv(r))).length;
+      return `<tr><td>${b.label}</td><td>${d}</td><td>${i}</td><td>${d + i}</td></tr>`;
+    })
+    .join("\n");
+  const domRows = rows.filter((r) => isDom(r.maker));
+  const impRows = rows.filter((r) => !isDom(r.maker));
+  const domUnder = domRows.filter((r) => conv(r) < 100).length;
+  const impUnder = impRows.filter((r) => conv(r) < 100).length;
+  const lowest = [...under].sort((a, b) => conv(a) - conv(b) || nat(a) - nat(b)).slice(0, 3);
+  const highestUnder = [...under].sort((a, b) => conv(b) - conv(a))[0];
+
+  const makers = [...new Set(rows.map((r) => r.maker))]
+    .map((m) => {
+      const rs = rows.filter((r) => r.maker === m);
+      const us = rs.filter((r) => conv(r) < 100);
+      return { m, total: rs.length, us, min: us.length ? Math.min(...us.map(conv)) : 0, max: us.length ? Math.max(...us.map(conv)) : 0 };
+    })
+    .sort((a, b) => b.us.length / b.total - a.us.length / a.total || b.us.length - a.us.length);
+  const makerTable = makers
+    .map((x) => `<tr><td>${esc(x.m)}</td><td>${x.total}</td><td>${x.us.length}</td><td>${x.us.length ? (x.min === x.max ? w(x.min) : `${w(x.min)} ~ ${w(x.max)}`) : "-"}</td></tr>`)
+    .join("\n");
+  const allUnderMakers = makers.filter((x) => x.us.length === x.total).map((x) => esc(x.m));
+
+  // 이 사이트 차종 페이지: 단종 표시가 없는 수집 행과 연결된 차종만
+  const siteCars = CARS.filter((c) => c.national !== null && c.evModels?.some((m) => rows.some((r) => r.model === m)))
+    .map((c) => ({ c, n: c.national as number, cv: passengerConversion(c.national as number) }))
+    .sort((a, b) => b.n - a.n);
+  const carTable = siteCars
+    .map((x) => `<tr><td><a href="/car/${x.c.slug}">${esc(carName(x.c))}</a></td><td>${w(x.n)}</td><td>${w(x.cv)}</td><td>${w(x.n + x.cv)}</td></tr>`)
+    .join("\n");
+  const skippedCars = CARS.filter((c) => c.national !== null && !siteCars.some((x) => x.c.slug === c.slug)).map((c) => esc(carName(c)));
+  const top = siteCars[0];
+  const low = siteCars[siteCars.length - 1];
+
+  return {
+    slug: "conversion-subsidy-under-100-by-model",
+    title: `전환지원 국비가 100만원보다 적은 차종: 국비 500만원 미만 ${under.length}개 트림과 차등 계산`,
+    description: `내연기관차를 처분하고 전기차를 사면 받는 전환지원 국비는 최대 100만원이지만, 국비 500만원 미만 트림은 국비에 비례해 줄어듭니다. 무공해차 통합누리집 서울 차종·모델 표 수집값으로 전환지원 국비가 100만원보다 적은 ${under.length}개 트림의 구간별 분포, 제작·수입사별 범위, 계산식과 반올림 경계를 정리했습니다.`,
+    category: "차종",
+    published: "2026-12-22",
+    updated: "2026-12-22",
+    keywords: ["전환지원금 차등", "전환지원금 100만원 미만", "전기차 전환지원 국비 차종별", "국비 500만원 미만 전기차"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 차종·모델 보조금", url: EV_PORTAL.localPrice },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>전환지원 국비는 3년 이상 보유한 내연기관차를 처분하고 전기차를 사는 사람에게 국비를 더 주는 항목입니다. 흔히 "100만원"으로 알려져 있지만 정확히는 <strong>최대 100만원</strong>이고, 차종 국비가 500만원보다 적으면 그 비율만큼 줄어듭니다. 이 글은 ${CARS_SNAPSHOT.updatedAt} 무공해차 통합누리집 ${CARS_SNAPSHOT.region} 차종·모델 표 수집값(승용 ${rows.length}개 트림, 단종 표시 행 ${discontinued}개 제외)으로 전환지원 국비가 100만원에 못 미치는 트림을 정리했습니다. 해당 트림은 ${under.length}개로 전체의 ${pct(under.length, rows.length)}%입니다. 처분 차량 요건은 <a href="/guide/conversion-incentive-100">전환지원금 조건</a>에 따로 정리했습니다.</p>
+
+<h2>1. 계산식과 반올림 경계</h2>
+<p>지침에서 승용 전환지원 국비는 국비 500만원 이상이면 100만원이고, 그 미만이면 국비에 비례해 줄어듭니다. 누리집 표의 금액은 <strong>100만원 × 국비 ÷ 500</strong>을 만원 단위로 반올림한 값과 같습니다. 국비의 5분의 1이므로 국비가 5만원 낮으면 전환지원은 대략 1만원 낮아집니다. 예를 들어 국비 400만원이면 80만원, 250만원이면 50만원입니다.</p>
+<p>반올림 때문에 국비가 500만원에 조금 못 미쳐도 100만원이 되는 경우가 있습니다.${roundedUp.length ? ` 이번 수집값에서 ${roundedUp.map((r) => `${esc(r.maker)} ${clean(r.model)}`).join(", ")} 트림은 국비가 ${roundedUp.map((r) => w(nat(r))).join("·")}으로 500만원 미만이지만 누리집 표의 전환지원 국비는 ${w(conv(roundedUp[0]))}입니다.` : " 이번 수집값에는 이 경계에 걸린 트림이 없습니다."} 그래서 "국비 500만원 미만 트림"(${below500.length}개)과 "전환지원 100만원 미만 트림"(${under.length}개)의 수가 다릅니다. 누리집 표에 전환지원 열이 있는 ${collected.length}개 트림 가운데 ${formulaOk}개가 이 계산식과 같았습니다. 지방비 비례식과 함께 대조한 결과는 <a href="/guide/national-local-subsidy-proportion-check">국비·지방비 비례 확인</a>에 있습니다.</p>
+
+<h2>2. 전환지원 국비 구간별 트림 수</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>전환지원 국비</th><th>국산 트림</th><th>수입 트림</th><th>합계</th></tr></thead>
+<tbody>
+${bucketTable}
+</tbody>
+</table></div>
+<p>국산 트림은 ${domRows.length}개 중 ${domUnder}개(${pct(domUnder, domRows.length)}%), 수입 트림은 ${impRows.length}개 중 ${impUnder}개(${pct(impUnder, impRows.length)}%)가 100만원 미만입니다. 100만원 미만 트림의 전환지원 국비 중간값은 ${w(med(under.map(conv)))}입니다. 가장 낮은 트림은 ${lowest.map((r) => `${esc(r.maker)} ${clean(r.model)}(국비 ${w(nat(r))}, 전환지원 ${w(conv(r))})`).join(", ")}이고, 100만원에 가장 가까운 트림은 ${highestUnder ? `${esc(highestUnder.maker)} ${clean(highestUnder.model)}(${w(conv(highestUnder))})` : "-"}입니다.</p>
+
+<h2>3. 제작·수입사별 범위</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>제작·수입사</th><th>트림</th><th>100만원 미만 트림</th><th>전환지원 국비 범위(미만 트림)</th></tr></thead>
+<tbody>
+${makerTable}
+</tbody>
+</table></div>
+<p>${allUnderMakers.length ? `${allUnderMakers.join("·")}의 수집 트림은 모두 전환지원 국비가 100만원 미만입니다. ` : ""}같은 제작사 안에서도 트림에 따라 금액이 달라지므로, 계약할 트림 이름으로 확인해야 합니다. 같은 모델 안에서 국비가 갈리는 이유는 <a href="/guide/same-model-different-national-subsidy-by-trim">트림별 국비 차이</a>, 수입 브랜드별 국비 분포는 <a href="/guide/imported-ev-national-subsidy-by-brand">수입 전기차 국비</a>에서 볼 수 있습니다.</p>
+
+<h2>4. 이 사이트 차종 페이지 기준 국비와 전환지원</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>차종</th><th>국비</th><th>전환지원 국비</th><th>국비+전환지원</th></tr></thead>
+<tbody>
+${carTable}
+</tbody>
+</table></div>
+<p>차종 페이지에 연결된 대표 트림 기준이며 지방비는 넣지 않았습니다.${skippedCars.length ? ` 단종 표시 행만 연결된 차종은 표에서 뺐습니다(${skippedCars.join("·")}).` : ""} ${top && low && top !== low ? `국비 최고 차종(${esc(carName(top.c))})과 최저 차종(${esc(carName(low.c))})의 국비 차이는 ${w(top.n - low.n)}이고, 전환지원까지 더하면 ${w(top.n + top.cv - low.n - low.cv)}으로 벌어집니다. 서울 표에서는 지방비도 국비에 비례해 정해져 차이가 한 번 더 커집니다(다른 지역은 비례 추정이라 공고 표로 확인).` : ""} 전환지원 국비는 국비 항목이라 지역에 따라 달라지지 않지만, 지자체가 따로 주는 전환 인센티브는 공고마다 다릅니다.</p>
+
+<h2>5. 신청 전에 확인할 것</h2>
+<ul>
+<li>누리집 차종·모델 표에서 계약할 트림 행의 '전환지원' 열 금액</li>
+<li>처분 차량이 본인 명의로 최초등록 후 3년 이상 지났고 3년 이상 보유한 내연기관차인지(하이브리드 제외, 가족 간 거래 제한)</li>
+<li>옵션·트림을 바꿔 국비가 달라지면 전환지원 국비도 다시 계산되는지</li>
+<li>지자체 자체 전환 인센티브가 있는지, 있다면 금액과 서류는 거주지 공고로 확인</li>
+<li>예상 총액은 <a href="/calculator">보조금 계산기</a>에서 '내연기관차 처분'을 켜고 트림 국비로 계산</li>
+</ul>
+`,
+    faq: [
+      { q: "국비가 499만원인데 전환지원은 100만원인가요?", a: "100만원 × 국비 ÷ 500을 만원 단위로 반올림하면 99.8만원이 100만원이 됩니다. 실제 지급액은 누리집 차종·모델 표의 전환지원 열과 공고로 확인하세요." },
+      { q: "수입 전기차도 전환지원금을 받을 수 있나요?", a: `국비가 있는 트림이면 처분 요건을 갖췄을 때 받을 수 있습니다. 다만 수집값에서 수입 트림 ${impRows.length}개 중 ${impUnder}개는 국비가 낮아 전환지원 국비가 100만원보다 적습니다.` },
+      { q: "전환지원 국비가 적게 나오면 지자체가 채워 주나요?", a: "국비 전환지원은 지침의 계산식대로 차등됩니다. 지자체가 별도로 전환 인센티브를 주는지는 지역마다 달라 거주지 공고에서 확인해야 합니다." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildConversionShortfallGuide(),
   buildProportionalCheckGuide(),
   {
     slug: "who-receives-ev-subsidy-dealer-deduction",
