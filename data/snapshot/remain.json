@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-23T01:29:34.646Z",
+  "fetchedAt": "2026-12-23T08:54:14.549Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -117,7 +117,7 @@
       "region": "안양시",
       "vehicleType": "승용",
       "announced": 1755,
-      "applied": 1818,
+      "applied": 1814,
       "released": 1756,
       "remaining": 0,
       "note": "본공고 · 신청마감 · 마감 2026.09.22 14:05"
@@ -147,7 +147,7 @@
       "region": "평택시",
       "vehicleType": "승용",
       "announced": 165,
-      "applied": 2535,
+      "applied": 2533,
       "released": 2319,
       "remaining": 0,
       "note": "본공고 · 신청마감 · 마감 2026.10.06 10:00"
@@ -197,9 +197,9 @@
       "region": "구리시",
       "vehicleType": "승용",
       "announced": 840,
-      "applied": 727,
-      "released": 724,
-      "remaining": 116,
+      "applied": 726,
+      "released": 725,
+      "remaining": 115,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.11.09 11:00"
     },
     {
@@ -277,7 +277,7 @@
       "region": "파주시",
       "vehicleType": "승용",
       "announced": 1640,
-      "applied": 1903,
+      "applied": 1902,
       "released": 1638,
       "remaining": 2,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.16 16:20"
@@ -337,7 +337,7 @@
       "region": "양주시",
       "vehicleType": "승용",
       "announced": 1445,
-      "applied": 1208,
+      "applied": 1207,
       "released": 1084,
       "remaining": 361,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.03 18:00"
@@ -567,7 +567,7 @@
       "region": "청주시",
       "vehicleType": "승용",
       "announced": 2250,
-      "applied": 3177,
+      "applied": 3175,
       "released": 2779,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.15 11:26"
@@ -797,7 +797,7 @@
       "region": "홍성군",
       "vehicleType": "승용",
       "announced": 259,
-      "applied": 417,
+      "applied": 398,
       "released": 254,
       "remaining": 5,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.10.15 18:00"
@@ -827,7 +827,7 @@
       "region": "전주시",
       "vehicleType": "승용",
       "announced": 940,
-      "applied": 1374,
+      "applied": 1369,
       "released": 981,
       "remaining": 0,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.12.16 18:00"
@@ -847,7 +847,7 @@
       "region": "익산시",
       "vehicleType": "승용",
       "announced": 408,
-      "applied": 887,
+      "applied": 886,
       "released": 404,
       "remaining": 4,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.02 18:00"
@@ -867,7 +867,7 @@
       "region": "남원시",
       "vehicleType": "승용",
       "announced": 235,
-      "applied": 369,
+      "applied": 368,
       "released": 238,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.10.02 18:00"
@@ -967,7 +967,7 @@
       "region": "목포시",
       "vehicleType": "승용",
       "announced": 201,
-      "applied": 266,
+      "applied": 265,
       "released": 182,
       "remaining": 19,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.19 09:00"
@@ -997,7 +997,7 @@
       "region": "나주시",
       "vehicleType": "승용",
       "announced": 280,
-      "applied": 475,
+      "applied": 471,
       "released": 389,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.11.02 18:00"
