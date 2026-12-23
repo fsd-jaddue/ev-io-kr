@@ -54,11 +54,6 @@
     },
     {
       "sido": "gyeonggi",
-      "sigungu": "의정부시",
-      "amount": 241
-    },
-    {
-      "sido": "gyeonggi",
       "sigungu": "안양시",
       "amount": 275
     },
@@ -660,11 +655,6 @@
     {
       "sido": "gyeongbuk",
       "sigungu": "영양군",
-      "amount": 667
-    },
-    {
-      "sido": "gyeongbuk",
-      "sigungu": "영덕군",
       "amount": 667
     }
   ]
