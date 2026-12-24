@@ -711,6 +711,26 @@
       "sido": "gyeongnam",
       "sigungu": "창원시",
       "amount": 198
+    },
+    {
+      "sido": "gyeongnam",
+      "sigungu": "진주시",
+      "amount": 195
+    },
+    {
+      "sido": "gyeongnam",
+      "sigungu": "통영시",
+      "amount": 616
+    },
+    {
+      "sido": "gyeongnam",
+      "sigungu": "사천시",
+      "amount": 227
+    },
+    {
+      "sido": "gyeongnam",
+      "sigungu": "김해시",
+      "amount": 195
     }
   ]
 }
