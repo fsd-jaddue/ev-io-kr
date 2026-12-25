@@ -10,7 +10,7 @@ import { regionLink } from "./timely";
 import { CARS, CARS_SNAPSHOT, carName } from "@/data/cars";
 import { passengerConversion } from "@/lib/ev/subsidy";
 import { getLocalPriceSnapshot } from "@/lib/ev/localPrice";
-import { historyFacts, historyFor } from "@/lib/ev/remainHistory";
+import { historyFacts, historyFor, valueAt } from "@/lib/ev/remainHistory";
 import { LOCAL_REF_NATIONAL, TOP_CAR, TOP_CAR_LABEL, estimateLocal, headlineTotal, summarizeBySido } from "@/lib/ev/summary";
 
 const portal = { title: "무공해차 통합누리집 (충전인프라·공지사항)", url: "https://ev.or.kr" };
@@ -1256,7 +1256,145 @@ ${carTable}
   };
 }
 
+/**
+ * 출고 속도 글: 최근 28일 출고 증가, 주간 전국 출고 증가 합계, 4주 구간 비교, 증가 구간 분포는
+ * 빌드 시 remain-history.json·remain.json 에서 계산한다. 늘거나 줄어든 이유는 해석하지 않는다.
+ */
+function buildReleasePaceGuide(): Guide {
+  const snap = remainSnapshot as { fetchedAt: string; rows: RemainRow[] };
+  const at = formatFetchedAt(snap.fetchedAt);
+  const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
+  const add = (d: string, k: number) => new Date(Date.parse(d) + k * 86400000).toISOString().slice(0, 10);
+  const n = (v: number | null) => (v === null ? "-" : v.toLocaleString("ko-KR"));
+  const regions = passengerRows(snap.rows)
+    .map((r) => ({ r, pts: historyFor(r) }))
+    .map((x) => ({ ...x, f: historyFacts(x.pts) }))
+    .filter((x): x is { r: RemainRow; pts: ReturnType<typeof historyFor>; f: NonNullable<ReturnType<typeof historyFacts>> } => x.f !== null);
+  const total = regions.length;
+  const start = regions.map((x) => x.f.first.date).sort()[0] ?? "";
+  const last = regions.map((x) => x.f.last.date).sort().at(-1) ?? "";
+  const win = regions[0]?.f.window28 ?? 28;
+  const delta = (a: string, b: string) => {
+    let sum = 0, active = 0, closed = 0;
+    for (const x of regions) {
+      const p = valueAt(x.pts, a), q = valueAt(x.pts, b);
+      if (q?.closed) closed++;
+      if (p?.released != null && q?.released != null) {
+        const d = q.released - p.released;
+        sum += d;
+        if (d > 0) active++;
+      }
+    }
+    return { sum, active, closed };
+  };
+  // 주간 표: 마지막 수집일부터 7일씩 거슬러, 관측 시작일 이후 구간만
+  const weeks: { from: string; to: string; sum: number; active: number; closed: number }[] = [];
+  for (let to = last; add(to, -7) >= start; to = add(to, -7)) weeks.unshift({ from: add(to, -7), to, ...delta(add(to, -7), to) });
+  const weekRows = weeks.slice(-12);
+  const peak = [...weeks].sort((a, b) => b.sum - a.sum)[0];
+  const windows = [2, 1, 0].map((k) => add(last, -28 * k)).filter((end) => add(end, -28) >= start).map((end) => ({ from: add(end, -28), to: end, ...delta(add(end, -28), end) }));
+  const pace = regions.filter((x) => x.f.released28 !== null);
+  const sorted = [...pace].sort((a, b) => b.f.released28! - a.f.released28!);
+  const top = sorted.filter((x) => x.f.released28! > 0).slice(0, 10);
+  const sum28 = pace.reduce((a, x) => a + x.f.released28!, 0);
+  const zero = pace.filter((x) => x.f.released28 === 0);
+  const zeroClosed = zero.filter((x) => x.f.last.closed).length;
+  const over = pace.filter((x) => x.f.last.announced !== null && x.f.last.released !== null && x.f.last.released > x.f.last.announced).length;
+  const top1 = top[0];
+  const topShare = top1 && sum28 > 0 ? Math.round((top.slice(0, 3).reduce((a, x) => a + x.f.released28!, 0) / sum28) * 100) : null;
+  const buckets: [string, (v: number) => boolean][] = [
+    ["0대", (v) => v === 0],
+    ["1~9대", (v) => v >= 1 && v <= 9],
+    ["10~49대", (v) => v >= 10 && v <= 49],
+    ["50~99대", (v) => v >= 50 && v <= 99],
+    ["100대 이상", (v) => v >= 100],
+  ];
+  const bucketRows = buckets.map(([label, ok]) => `<tr><td>${label}</td><td>${pace.filter((x) => ok(x.f.released28!)).length}곳</td></tr>`).join("\n");
+  const bySido = new Map<string, { count: number; sum: number; active: number }>();
+  for (const x of pace) {
+    const s = bySido.get(x.r.sido) ?? { count: 0, sum: 0, active: 0 };
+    s.count++;
+    s.sum += x.f.released28!;
+    if (x.f.released28! > 0) s.active++;
+    bySido.set(x.r.sido, s);
+  }
+  const sidoMulti = [...bySido].filter(([, s]) => s.count > 1).sort((a, b) => b[1].sum - a[1].sum);
+  const sidoNone = sidoMulti.filter(([, s]) => s.sum === 0).map(([k]) => k);
+  const sidoTop = sidoMulti.filter(([, s]) => s.sum > 0).slice(0, 4).map(([k, s]) => `${k} ${s.count}곳 중 ${s.active}곳·합계 ${n(s.sum)}대`);
+  const singleTop = top.filter((x) => bySido.get(x.r.sido)?.count === 1).map((x) => x.r.sido);
+  const perWeek = (v: number) => (win > 0 ? Math.round((v / win) * 7) : v);
+  const weekTable = weekRows.map((w) => `<tr><td>${md(add(w.from, 1))}~${md(w.to)}</td><td>${n(w.sum)}대</td><td>${w.active}곳</td><td>${w.closed}곳</td></tr>`).join("\n");
+  const topTable = top
+    .map((x) => `<tr><td>${x.r.sido} ${regionLink(x.r)}</td><td>${n(x.f.released28)}대</td><td>${n(perWeek(x.f.released28!))}대</td><td>${n(x.f.last.announced)}</td><td>${n(x.f.last.released)}</td><td>${n(x.f.last.remaining)}</td><td>${x.f.last.closed ? "마감 표시" : "마감 표시 없음"}</td></tr>`)
+    .join("\n");
+  const windowText = windows.map((w) => `${md(add(w.from, 1))}~${md(w.to)} ${n(w.sum)}대(늘어난 공고 ${w.active}곳)`).join(", ");
+
+  return {
+    slug: "ev-subsidy-release-pace-last-4-weeks",
+    title: "최근 4주 전기차 출고가 많았던 시·군과 적었던 시·군: 누리집 출고 누계로 주간 출고 속도 읽는 법",
+    description: `누리집 지급현황의 출고 대수는 누계라서 날짜별 차이를 보면 출고 속도를 알 수 있습니다. ${md(start)}부터 수집한 승용 공고 ${total}곳의 출고 누계로 최근 ${win}일 출고 증가 상위 지역, 주간 전국 출고 증가, 증가 구간 분포를 계산하고 지역 페이지에서 속도를 읽는 법을 정리했습니다. 늘고 준 이유는 해석하지 않습니다.`,
+    category: "지역",
+    published: "2026-12-25",
+    updated: "2026-12-25",
+    keywords: ["전기차 출고 현황", "전기차 보조금 출고 대수", "전기차 보조금 지역별 출고", "전기차 출고 속도", "전기차 보조금 지급현황"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 공고·지급현황", url: EV_PORTAL.remain },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>누리집 지급현황 표에서 가장 자주 보는 숫자는 공고·접수·출고잔여지만, 지역마다 보조금이 실제로 얼마나 빠르게 집행되는지는 '출고' 누계가 날짜에 따라 얼마나 늘었는지를 봐야 알 수 있습니다. 이 글은 이 사이트가 ${md(start)}부터 ${md(last)}까지 수집한 승용 공고 ${total}곳의 출고 누계로 그 차이를 계산했습니다. <strong>날짜는 수집한 날이고, 출고가 늘거나 줄어든 이유는 수집값으로 알 수 없어 적지 않았습니다.</strong></p>
+
+<h2>1. 이 글에서 말하는 '출고 속도'</h2>
+<p>출고는 보조금 지원 대상으로 차량이 출고된 누계 대수입니다. 어떤 기간의 출고 속도는 기간 끝날의 출고 누계에서 시작날의 누계를 뺀 값으로 계산합니다. 이력은 값이 바뀐 날만 저장돼 있어, 어떤 날의 값은 그날 이전 마지막 수집값입니다. 수집 시각은 지자체 처리 시각이 아니므로 하루 이틀 차이는 수집 시점 때문에 생길 수 있습니다.</p>
+<p>적지 않은 공고는 출고 누계가 공고 대수보다 크게 표시됩니다(이번 수집 ${over}곳). 누리집 표시 방식 차이로 보이며 이 글은 이를 고치지 않고 누계 차이만 씁니다. 출고율 순위는 이런 행을 빼고 계산한 <a href="/guide/ev-subsidy-sold-out-region-types">잔여 물량이 먼저 0이 된 지역 유형</a>을 함께 보세요.</p>
+
+<h2>2. 전국 주간 출고 증가</h2>
+<p>아래 표는 승용 공고 ${total}곳의 출고 누계 증가를 7일 단위로 더한 값입니다. '늘어난 공고'는 그 주에 출고 누계가 1대 이상 늘어난 공고 수, '마감 표시'는 주 마지막 날 신청마감 표시가 있던 공고 수입니다.</p>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>기간</th><th>출고 증가 합계</th><th>늘어난 공고</th><th>마감 표시</th></tr></thead>
+<tbody>
+${weekTable}
+</tbody>
+</table></div>
+<p>관측 기간에 주간 합계가 가장 컸던 주는 ${peak ? `${md(add(peak.from, 1))}~${md(peak.to)}(${n(peak.sum)}대)` : "-"}입니다. 28일 단위로 묶으면 ${windowText}입니다. 이 값은 집행된 결과를 더한 것이며, 남은 물량이나 앞으로의 속도를 뜻하지 않습니다.</p>
+
+<h2>3. 최근 ${win}일 출고가 많았던 곳</h2>
+<p>${at} 기준 최근 ${win}일 동안 출고 누계가 늘어난 공고는 ${pace.length - zero.length}곳, 증가 합계는 ${n(sum28)}대입니다.${topShare !== null ? ` 상위 3곳이 합계의 ${topShare}%를 차지합니다.` : ""}</p>
+${top.length ? `<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>지역</th><th>${win}일 출고 증가</th><th>주당 환산</th><th>공고</th><th>출고 누계</th><th>출고잔여</th><th>지금</th></tr></thead>
+<tbody>
+${topTable}
+</tbody>
+</table></div>` : "<p>최근 출고 누계가 늘어난 승용 공고가 없습니다.</p>"}
+<p>${singleTop.length ? `표의 ${singleTop.join("·")}처럼 시·도 전체가 한 공고인 곳은 공고 규모가 커서 증가 대수도 커지기 쉽습니다. ` : ""}규모가 다른 지역끼리 비교할 때는 증가 대수만 보지 말고 공고·출고잔여와 함께 읽으세요.</p>
+
+<h2>4. 출고가 늘지 않은 곳과 시·도별 분포</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>최근 ${win}일 출고 증가</th><th>공고 수</th></tr></thead>
+<tbody>
+${bucketRows}
+</tbody>
+</table></div>
+<p>최근 ${win}일 출고가 늘지 않은 공고는 ${zero.length}곳이고 그중 ${zeroClosed}곳은 지금 신청마감 표시가 있습니다. 시·군별로 공고하는 시·도 중 증가가 있었던 곳은 ${sidoTop.join(", ") || "없음"}입니다.${sidoNone.length ? ` ${sidoNone.join("·")}은 최근 ${win}일 동안 모든 공고의 출고 누계가 그대로였습니다.` : ""} 출고가 멈춰 보여도 이미 선정된 차량의 출고나 다음 공고 일정은 지자체 공고 확인이 필요합니다.</p>
+
+<h2>5. 지역 페이지에서 출고 속도 읽는 법</h2>
+<ul>
+<li>시·군 페이지의 '보조금 물량 흐름'에 최근 28일 출고 증가, 주당 환산, 같은 시·도 안 순위와 주간 접수·출고 표가 있습니다.</li>
+<li>출고 증가가 크고 출고잔여가 적은 곳은 대리점과 접수·출고 일정을 먼저 맞추세요. 잔여 읽는 법은 <a href="/guide/how-to-check-remaining-quota">잔여 물량 확인법</a>에 있습니다.</li>
+<li>출고가 멈추고 마감 표시가 붙은 곳은 추가 공고가 있어야 다시 접수됩니다. 마감 뒤 다시 열린 이력은 <a href="/guide/ev-subsidy-reopened-regions-history">마감·재개 이력 읽기</a>에 정리했습니다.</li>
+<li>이 사이트는 다음 주 출고량이나 소진일을 예측하지 않습니다. 계약 전에는 <a href="${EV_PORTAL.remain}" target="_blank" rel="noopener noreferrer">누리집 원표</a>와 공고문을 함께 확인하세요.</li>
+</ul>
+`,
+    faq: [
+      { q: "출고가 많이 늘어난 지역은 보조금을 받기 쉬운 곳인가요?", a: "그렇게 단정할 수 없습니다. 출고 증가는 이미 선정된 차량이 출고된 결과이고, 공고 규모가 큰 지역일수록 커집니다. 신규 접수 가능 여부는 공고문과 출고잔여, 마감 표시로 따로 확인하세요." },
+      { q: "출고 증가가 0이면 그 지역 접수가 끝났다는 뜻인가요?", a: "출고 누계가 멈췄다는 뜻일 뿐입니다. 마감 표시와 잔여, 추가 공고 여부는 지자체 공고 확인이 필요합니다. 마감 표시는 풀렸다가 다시 붙기도 합니다." },
+      { q: "표의 출고 대수가 공고 대수보다 큰 지역이 있습니다.", a: "누리집 표시 방식 차이로 출고 누계가 공고 대수보다 크게 표시되는 공고가 있습니다. 이 글은 누계의 날짜별 차이만 계산하며, 정확한 집행 현황은 해당 지자체에 문의하세요." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildReleasePaceGuide(),
   buildConversionShortfallGuide(),
   buildProportionalCheckGuide(),
   {
