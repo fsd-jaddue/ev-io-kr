@@ -566,6 +566,136 @@
       "sido": "jeonnam",
       "sigungu": "무안군",
       "amount": 453
+    },
+    {
+      "sido": "jeonnam",
+      "sigungu": "함평군",
+      "amount": 756
+    },
+    {
+      "sido": "jeonnam",
+      "sigungu": "영광군",
+      "amount": 777
+    },
+    {
+      "sido": "jeonnam",
+      "sigungu": "장성군",
+      "amount": 648
+    },
+    {
+      "sido": "jeonnam",
+      "sigungu": "완도군",
+      "amount": 972
+    },
+    {
+      "sido": "jeonnam",
+      "sigungu": "진도군",
+      "amount": 798
+    },
+    {
+      "sido": "jeonnam",
+      "sigungu": "신안군",
+      "amount": 648
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "포항시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "경주시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "김천시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "안동시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "구미시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "영주시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "영천시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "상주시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "문경시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "경산시",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "의성군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "청송군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "영양군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "영덕군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "청도군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "고령군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "성주군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "칠곡군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "예천군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "봉화군",
+      "amount": 667
     }
   ]
 }
