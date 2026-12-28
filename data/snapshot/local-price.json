@@ -155,7 +155,7 @@
     {
       "sido": "gyeonggi",
       "sigungu": "김포시",
-      "amount": 259
+      "amount": 263
     },
     {
       "sido": "gyeonggi",
@@ -680,6 +680,16 @@
     {
       "sido": "gyeongbuk",
       "sigungu": "성주군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "칠곡군",
+      "amount": 667
+    },
+    {
+      "sido": "gyeongbuk",
+      "sigungu": "예천군",
       "amount": 667
     }
   ]
