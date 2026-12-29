@@ -1393,7 +1393,128 @@ ${bucketRows}
   };
 }
 
+/**
+ * 공고 대수 증감 글: 첫 수집일과 마지막 수집일의 공고 칸 값, 늘어난 날, 시·도별 합계는 빌드 시 remain-history.json 에서 계산한다.
+ * 늘어난 이유(추경·재공고·차수 전환 등)는 수집값에 없으므로 해석하지 않는다.
+ */
+function buildQuotaIncreaseGuide(): Guide {
+  const snap = remainSnapshot as { fetchedAt: string; rows: RemainRow[] };
+  const at = formatFetchedAt(snap.fetchedAt);
+  const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
+  const n = (v: number | null) => (v === null ? "-" : v.toLocaleString("ko-KR"));
+  const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("ko-KR")}`;
+  const regions = passengerRows(snap.rows)
+    .map((r) => ({ r, f: historyFacts(historyFor(r)) }))
+    .filter((x): x is { r: RemainRow; f: NonNullable<ReturnType<typeof historyFacts>> } => x.f !== null && x.f.first.announced !== null && x.f.last.announced !== null)
+    .map((x) => {
+      const up = x.f.quotaChanges.filter((c) => (c.to ?? 0) > (c.from ?? 0));
+      const down = x.f.quotaChanges.filter((c) => (c.to ?? 0) < (c.from ?? 0));
+      const dip = down.some((d) => up.some((u) => u.date > d.date));
+      return { ...x, a0: x.f.first.announced!, a1: x.f.last.announced!, net: x.f.last.announced! - x.f.first.announced!, up, down, dip };
+    });
+  const total = regions.length;
+  const start = regions.map((x) => x.f.first.date).sort()[0] ?? "";
+  const last = regions.map((x) => x.f.last.date).sort().at(-1) ?? "";
+  const netUp = regions.filter((x) => x.net > 0);
+  const netDown = regions.filter((x) => x.net < 0);
+  const anyUp = regions.filter((x) => x.up.length > 0);
+  const upEvents = regions.reduce((a, x) => a + x.up.length, 0);
+  const upWithRound = regions.reduce((a, x) => a + x.up.filter((c) => c.roundsTo !== c.roundsFrom).length, 0);
+  const downEvents = regions.reduce((a, x) => a + x.down.length, 0);
+  const dips = regions.filter((x) => x.dip).length;
+  const sum0 = regions.reduce((a, x) => a + x.a0, 0);
+  const sum1 = regions.reduce((a, x) => a + x.a1, 0);
+
+  const top = [...netUp].sort((a, b) => b.net - a.net).slice(0, 10);
+  const upDates = (x: (typeof regions)[number]) =>
+    x.up.slice(0, 3).map((c) => `${md(c.date)}${c.roundsTo !== c.roundsFrom ? `(차수 ${c.roundsFrom}→${c.roundsTo})` : ""}`).join(", ") + (x.up.length > 3 ? ` 외 ${x.up.length - 3}번` : "");
+  const topTable = top
+    .map((x) => `<tr><td>${x.r.sido} ${regionLink(x.r)}</td><td>${n(x.a0)}</td><td>${n(x.a1)}</td><td>${signed(x.net)}대</td><td>${x.a0 > 0 ? `${signed(Math.round((x.net / x.a0) * 100))}%` : "-"}</td><td>${upDates(x)}</td><td>${x.f.last.closed ? "마감 표시" : "마감 표시 없음"}</td></tr>`)
+    .join("\n");
+  const pctTop = netUp
+    .filter((x) => x.a0 >= 100)
+    .sort((a, b) => b.net / b.a0 - a.net / a.a0)
+    .slice(0, 3)
+    .map((x) => `${x.r.sido} ${regionLink(x.r)}(${n(x.a0)}→${n(x.a1)}대, ${signed(Math.round((x.net / x.a0) * 100))}%)`);
+
+  const bySido = new Map<string, { count: number; s0: number; s1: number; up: number; down: number }>();
+  for (const x of regions) {
+    const s = bySido.get(x.r.sido) ?? { count: 0, s0: 0, s1: 0, up: 0, down: 0 };
+    s.count++;
+    s.s0 += x.a0;
+    s.s1 += x.a1;
+    if (x.net > 0) s.up++;
+    if (x.net < 0) s.down++;
+    bySido.set(x.r.sido, s);
+  }
+  const sidoRows = [...bySido].sort((a, b) => b[1].s1 - b[1].s0 - (a[1].s1 - a[1].s0));
+  const sidoTable = sidoRows
+    .map(([k, s]) => `<tr><td>${k}</td><td>${s.count}</td><td>${n(s.s0)}</td><td>${n(s.s1)}</td><td>${signed(s.s1 - s.s0)}</td><td>${s.up}곳</td><td>${s.down}곳</td></tr>`)
+    .join("\n");
+  const sidoSame = sidoRows.filter(([, s]) => s.s1 === s.s0).map(([k]) => k);
+  const single = top.filter((x) => bySido.get(x.r.sido)?.count === 1).map((x) => x.r.sido);
+  const worst = [...netDown].sort((a, b) => a.net - b.net)[0];
+  const worstSido = worst ? bySido.get(worst.r.sido) : undefined;
+  const worstSidoNet = worstSido ? worstSido.s1 - worstSido.s0 : 0;
+  const closedTop = top.filter((x) => x.f.last.closed).length;
+
+  return {
+    slug: "ev-subsidy-quota-increase-by-region",
+    title: "전기차 보조금 공고 대수가 가장 많이 늘어난 지역: 수집 기간 공고 물량 증감 비교",
+    description: `누리집 지급현황의 공고 대수는 추가 공고 등으로 바뀝니다. ${md(start)}부터 ${md(last)}까지 수집한 승용 공고 ${total}곳의 공고 칸 값으로 공고 대수가 가장 많이 늘어난 지역, 늘어난 날과 공고 차수 변화, 시·도별 증감 합계를 정리했습니다. 늘고 준 이유는 해석하지 않습니다.`,
+    category: "지역",
+    published: "2026-12-29",
+    updated: "2026-12-29",
+    keywords: ["전기차 보조금 추가 공고", "전기차 보조금 추경", "전기차 보조금 공고 물량", "지역별 전기차 보조금 물량", "전기차 보조금 공고 대수"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 공고·지급현황", url: EV_PORTAL.remain },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>하반기에 "추경으로 물량이 늘었다"는 말을 자주 듣지만, 지역마다 얼마나 늘었는지는 누리집 지급현황 표의 '공고' 칸을 날짜별로 비교해야 알 수 있습니다. 이 글은 이 사이트가 ${md(start)}부터 ${md(last)}까지 수집한 승용 공고 ${total}곳의 공고 칸 값을 첫 수집일과 마지막 수집일로 비교했습니다. <strong>날짜는 수집한 날이고, 늘어난 이유가 추경인지 취소분 재공고인지 차수 전환인지는 수집값에 없어 적지 않았습니다.</strong></p>
+
+<h2>1. 전국 요약</h2>
+<p>공고 칸 합계는 첫 수집일 ${n(sum0)}대, 지금 ${n(sum1)}대(${signed(sum1 - sum0)}대)입니다. 첫 수집일보다 늘어난 공고는 ${netUp.length}곳, 줄어든 공고는 ${netDown.length}곳, 같은 공고는 ${total - netUp.length - netDown.length}곳입니다. 관측 기간에 공고 칸이 한 번이라도 늘어난 곳은 ${anyUp.length}곳, 늘어난 표시는 모두 ${upEvents}번이고 그중 ${upWithRound}번은 같은 날 공고 차수도 바뀌었습니다. 공고 칸이 공고 전체의 누적 물량인지 이번 차수 물량인지는 공고마다 달라, 정확한 뜻은 <a href="/guide/how-to-read-ev-subsidy-notice">공고문 읽는 법</a>을 참고해 해당 공고문에서 확인하세요.</p>
+
+<h2>2. 공고 대수가 가장 많이 늘어난 ${top.length}곳</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>지역</th><th>${md(start)} 공고</th><th>지금 공고</th><th>증감</th><th>증감률</th><th>늘어난 날</th><th>지금</th></tr></thead>
+<tbody>
+${topTable}
+</tbody>
+</table></div>
+<p>${top.length && closedTop === top.length ? `${top.length}곳 모두 지금은 신청마감 표시가 있습니다. ` : top.length ? `${top.length}곳 중 ${closedTop}곳은 지금 신청마감 표시가 있습니다. ` : ""}${single.length ? `${single.join("·")}처럼 시·도 전체가 한 공고인 곳은 공고 규모가 커서 증가 대수도 크게 나옵니다. ` : ""}첫 수집일 공고가 100대 이상인 곳 가운데 증가율이 높은 곳은 ${pctTop.join(", ") || "없음"}입니다. 늘어난 날 신규 접수가 실제로 열렸는지는 같은 날 마감 표시와 접수 기간을 함께 봐야 합니다(<a href="/guide/ev-subsidy-reopened-regions-history">마감·재개 이력 읽기</a>).</p>
+
+<h2>3. 시·도별 공고 대수 변화</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>시·도</th><th>공고 수</th><th>${md(start)} 합계</th><th>지금 합계</th><th>증감</th><th>늘어난 곳</th><th>줄어든 곳</th></tr></thead>
+<tbody>
+${sidoTable}
+</tbody>
+</table></div>
+<p>시·도 합계는 그 시·도 승용 공고의 공고 칸을 더한 값입니다.${sidoSame.length ? ` ${sidoSame.join("·")}의 합계는 관측 기간 내내 같았습니다.` : ""}${worst && worstSidoNet < 0 && Math.abs(worst.net) >= Math.abs(worstSidoNet) / 2 ? ` ${worst.r.sido} 합계 감소(${signed(worstSidoNet)}대)에는 ${worst.r.region} 한 곳의 표시 변화(${signed(worst.net)}대)가 포함돼 있습니다(4절).` : ""} 공고 방식(시·도 단일 공고와 시·군별 공고)의 차이는 <a href="/guide/ev-subsidy-notice-patterns-by-sido">시·도별 공고 패턴</a>에 있습니다.</p>
+
+<h2>4. 공고 칸이 줄어든 곳과 읽을 때 주의할 점</h2>
+<p>공고 칸은 늘기만 하지 않습니다. 관측 기간에 줄어든 표시는 ${downEvents}번이고, 첫 수집일보다 줄어든 곳이 ${netDown.length}곳입니다${worst ? `(가장 많이 줄어든 곳은 ${worst.r.sido} ${regionLink(worst.r)} ${n(worst.a0)}→${n(worst.a1)}대)` : ""}.${worst && worst.f.last.released !== null && worst.f.last.released > worst.a1 ? ` 이곳은 지금 출고 누계(${n(worst.f.last.released)}대)가 공고 칸보다 커서, 공고 칸만으로는 전체 물량을 알 수 없는 예입니다.` : ""} 줄었다가 나중에 다시 늘어난 곳도 ${dips}곳 있습니다. 차수가 바뀌며 칸의 기준이 달라지거나 누리집 표시가 정정됐을 수 있지만 수집값만으로는 구분할 수 없습니다. 그래서 이 글의 증감은 '누리집에 표시된 숫자의 변화'로만 읽고, 늘어난 물량이 어떤 접수 대상(일반·우선순위 등)에 배정됐는지는 공고문으로 확인해야 합니다.</p>
+
+<h2>5. 지역 페이지에서 확인하는 법</h2>
+<ul>
+<li>시·군 페이지의 '보조금 물량 흐름'에 공고 물량이 바뀐 날과 차수, 주간 접수·출고 표가 있습니다.</li>
+<li>공고가 늘어난 뒤 출고가 얼마나 빨리 늘었는지는 <a href="/guide/ev-subsidy-release-pace-last-4-weeks">최근 4주 출고 속도</a>와 함께 보세요.</li>
+<li>지금 접수가 가능한지는 출고잔여와 마감 표시, 공고문 접수 기간으로 판단합니다(<a href="/guide/how-to-check-remaining-quota">잔여 물량 확인법</a>).</li>
+<li>이 사이트는 추가 공고 시점이나 규모를 예측하지 않습니다. ${at} 수집값 기준이며 계약 전에는 <a href="${EV_PORTAL.remain}" target="_blank" rel="noopener noreferrer">누리집 원표</a>와 공고문을 확인하세요.</li>
+</ul>
+`,
+    faq: [
+      { q: "공고 대수가 늘었다면 추경이 있었다는 뜻인가요?", a: "그렇게 단정할 수 없습니다. 추경, 취소분 재공고, 차수 전환에 따른 표시 변경 등이 모두 공고 칸을 바꿀 수 있고 수집값에는 이유가 없습니다. 해당 지자체 공고문이나 담당 부서에서 확인하세요." },
+      { q: "공고 대수가 늘어난 지역은 지금 신청할 수 있나요?", a: "공고 대수가 늘어도 이미 접수가 채워졌거나 마감 표시가 다시 붙었을 수 있습니다. 출고잔여, 마감 표시, 공고문의 접수 기간을 함께 확인하세요." },
+      { q: "공고 대수가 줄어든 지역은 왜 그런가요?", a: "수집값만으로는 이유를 알 수 없습니다. 차수가 바뀌며 표시 기준이 달라졌거나 누리집 표시가 정정됐을 수 있으니 해당 지자체에 문의하세요." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildQuotaIncreaseGuide(),
   buildReleasePaceGuide(),
   buildConversionShortfallGuide(),
   buildProportionalCheckGuide(),
