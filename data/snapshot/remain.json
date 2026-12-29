@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-28T20:10:44.847Z",
+  "fetchedAt": "2026-12-29T03:46:23.106Z",
   "note": "무공해차 통합누리집 '지자체별 보조금 현황' 수집 결과. scripts/fetch-snapshot.ts 실행으로 갱신됩니다. rows가 비어 있으면 화면에는 누리집 링크만 표시됩니다.",
   "rows": [
     {
@@ -77,7 +77,7 @@
       "region": "세종특별자치시",
       "vehicleType": "승용",
       "announced": 1221,
-      "applied": 981,
+      "applied": 964,
       "released": 904,
       "remaining": 317,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.08.25 11:17"
@@ -508,8 +508,8 @@
       "vehicleType": "승용",
       "announced": 150,
       "applied": 142,
-      "released": 138,
-      "remaining": 12,
+      "released": 139,
+      "remaining": 11,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.11.10 18:00"
     },
     {
@@ -567,7 +567,7 @@
       "region": "청주시",
       "vehicleType": "승용",
       "announced": 2250,
-      "applied": 3153,
+      "applied": 3152,
       "released": 2779,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.09.15 11:26"
@@ -687,7 +687,7 @@
       "region": "공주시",
       "vehicleType": "승용",
       "announced": 195,
-      "applied": 462,
+      "applied": 460,
       "released": 352,
       "remaining": 0,
       "note": "본공고·추경1차 · 신청마감 · 마감 2026.10.22 18:00"
@@ -1007,7 +1007,7 @@
       "region": "광양시",
       "vehicleType": "승용",
       "announced": 536,
-      "applied": 608,
+      "applied": 607,
       "released": 536,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차 · 신청마감 · 마감 2026.10.27 09:45"
@@ -1437,7 +1437,7 @@
       "region": "사천시",
       "vehicleType": "승용",
       "announced": 375,
-      "applied": 411,
+      "applied": 410,
       "released": 385,
       "remaining": 0,
       "note": "본공고·추경1차·추경2차·추경3차 · 신청마감 · 마감 2026.11.17 10:00"
