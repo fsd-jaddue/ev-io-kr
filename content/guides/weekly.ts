@@ -1513,7 +1513,153 @@ ${sidoTable}
   };
 }
 
+/**
+ * 추경 공고 시점 글: 공고 차수·공고 칸이 바뀐 날의 월별 분포, 지금 차수 구성, 차수 변경 뒤 마감 표시까지 걸린 날은
+ * 빌드 시 remain-history.json·remain.json 에서 계산한다. 날짜는 수집일이고, 다음 해 시점은 예측하지 않는다.
+ */
+function buildRoundTimingGuide(): Guide {
+  const snap = remainSnapshot as { fetchedAt: string; rows: RemainRow[] };
+  const at = formatFetchedAt(snap.fetchedAt);
+  const md = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
+  const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  const n = (v: number | null) => (v === null ? "-" : v.toLocaleString("ko-KR"));
+  const regions = passengerRows(snap.rows)
+    .map((r) => ({ r, f: historyFacts(historyFor(r)) }))
+    .filter((x): x is { r: RemainRow; f: NonNullable<ReturnType<typeof historyFacts>> } => x.f !== null);
+  const total = regions.length;
+  const start = regions.map((x) => x.f.first.date).sort()[0] ?? "";
+  const last = regions.map((x) => x.f.last.date).sort().at(-1) ?? "";
+  type Kind = "roundUp" | "amtUp" | "amtDown" | "roundDown";
+  const events = regions.flatMap(({ r, f }) =>
+    f.quotaChanges.map((c) => ({
+      r,
+      f,
+      ...c,
+      kind: (c.roundsTo > c.roundsFrom ? "roundUp" : c.roundsTo < c.roundsFrom ? "roundDown" : (c.to ?? 0) > (c.from ?? 0) ? "amtUp" : "amtDown") as Kind,
+    })),
+  );
+  const months = [...new Set(events.map((e) => e.date.slice(0, 7)))].sort();
+  const cnt = (m: string, k: Kind) => events.filter((e) => e.date.startsWith(m) && e.kind === k).length;
+  const monthTable = months
+    .map((m) => `<tr><td>${m.slice(0, 4)}년 ${Number(m.slice(5, 7))}월</td><td>${cnt(m, "roundUp")}번</td><td>${cnt(m, "amtUp")}번</td><td>${cnt(m, "amtDown")}번</td><td>${cnt(m, "roundDown")}번</td></tr>`)
+    .join("\n");
+  const ups = events.filter((e) => e.kind === "roundUp");
+  const upRegions = new Set(ups.map((e) => `${e.r.sido}|${e.r.region}`)).size;
+  const upWithAmt = ups.filter((e) => (e.to ?? 0) > (e.from ?? 0)).length;
+  const upSameAmt = ups.filter((e) => e.to === e.from).length;
+  const byMonthUp = months.map((m) => ({ m, c: cnt(m, "roundUp") }));
+  const peakMonth = [...byMonthUp].sort((a, b) => b.c - a.c)[0];
+  const peakShare = peakMonth && ups.length ? Math.round((peakMonth.c / ups.length) * 100) : null;
+  const byDay = new Map<string, number>();
+  for (const e of ups) byDay.set(e.date, (byDay.get(e.date) ?? 0) + 1);
+  const peakDays = [...byDay].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const peakDayMax = peakDays[0]?.[1] ?? 0;
+  const peakDayList = peakDays.filter(([, c]) => c === peakDayMax).map(([d]) => md(d));
+  const lastUp = [...ups].sort((a, b) => b.date.localeCompare(a.date))[0];
+  // 지금 비고의 차수 구성
+  const labels = new Map<string, number>();
+  for (const { r } of regions) {
+    const k = parseRemainNote(r.note).rounds || "표시 없음";
+    labels.set(k, (labels.get(k) ?? 0) + 1);
+  }
+  const labelTable = [...labels]
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, c]) => `<tr><td>${k}</td><td>${c}곳</td></tr>`)
+    .join("\n");
+  // 차수 증가 뒤 처음 마감 표시가 붙기까지
+  const gaps = ups
+    .map((e) => {
+      const nx = e.f.closedOn.find((d) => d >= e.date);
+      return nx ? days(e.date, nx) : null;
+    })
+    .filter((g): g is number => g !== null)
+    .sort((a, b) => a - b);
+  const med = gaps.length ? gaps[Math.floor((gaps.length - 1) / 2)] : null;
+  const gapBuckets: [string, (g: number) => boolean][] = [
+    ["7일 이내", (g) => g <= 7],
+    ["8~14일", (g) => g >= 8 && g <= 14],
+    ["15~28일", (g) => g >= 15 && g <= 28],
+    ["29일 이상", (g) => g >= 29],
+  ];
+  const gapText = gapBuckets.map(([l, ok]) => `${l} ${gaps.filter(ok).length}번`).join(", ");
+  const roundDist = (pick: (f: NonNullable<ReturnType<typeof historyFacts>>) => number) => {
+    const m = new Map<number, number>();
+    for (const { f } of regions) m.set(pick(f), (m.get(pick(f)) ?? 0) + 1);
+    return [...m].sort((a, b) => a[0] - b[0]).map(([k, c]) => `${k}개 ${c}곳`).join(", ");
+  };
+  const amtOnly = events.filter((e) => e.kind === "amtUp" || e.kind === "amtDown").length;
+  const recent = [...ups].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
+  const recentTable = recent
+    .map((e) => `<tr><td>${e.r.sido} ${regionLink(e.r)}</td><td>${md(e.date)}</td><td>${e.roundsFrom}→${e.roundsTo}</td><td>${n(e.from)}→${n(e.to)}대</td><td>${e.f.last.closed ? "마감 표시" : "마감 표시 없음"}</td></tr>`)
+    .join("\n");
+
+  return {
+    slug: "ev-subsidy-supplementary-notice-timing-by-month",
+    title: "월별로 본 전기차 보조금 추경 공고 시점: 누리집 공고 차수가 바뀐 날의 분포 (2026년 수집분)",
+    description: `누리집 지급현황 비고의 '본공고·추경1차·추경2차' 같은 차수 표시가 언제 바뀌었는지 ${start.slice(0, 4)}년 ${md(start)}부터 ${md(last)}까지 승용 공고 ${total}곳의 수집 이력으로 월별 분포를 계산했습니다. 차수와 공고 칸 변화, 지금 차수 구성, 차수가 바뀐 뒤 마감 표시가 붙기까지 걸린 날을 정리했습니다. 다음 해 시점은 예측하지 않습니다.`,
+    category: "신청",
+    published: "2027-01-01",
+    updated: "2027-01-01",
+    keywords: ["전기차 보조금 추경", "전기차 보조금 추가 공고 시기", "전기차 보조금 2차 공고", "전기차 보조금 추경 언제", "전기차 보조금 공고 차수"],
+    sources: [
+      { title: "무공해차 통합누리집 · 지자체별 공고·지급현황", url: EV_PORTAL.remain },
+      { title: "기후에너지환경부 · 2026년 전기자동차 보급사업 업무처리지침 (2026-06-23 개정)", url: "https://mcee.go.kr/home/web/public_info/read.do?menuId=10123&publicInfoId=1144" },
+    ],
+    body: `
+<p>"추경은 언제 나오나요?"는 보조금이 마감된 지역에서 가장 많이 나오는 질문입니다. 추경 일정은 지자체마다 따로 정해지고 수집값으로 미리 알 수는 없습니다. 대신 이미 지난 시점은 누리집 표시로 확인할 수 있습니다. 이 글은 이 사이트가 ${start.slice(0, 4)}년 ${md(start)}부터 ${md(last)}까지 수집한 승용 공고 ${total}곳의 이력에서 공고 차수와 공고 칸이 바뀐 날을 모았습니다. <strong>날짜는 수집한 날이고 실제 공고일과 다를 수 있습니다. ${md(start)} 이전(상반기) 공고 시점은 이 사이트가 관측하지 못했습니다.</strong></p>
+
+<h2>1. 차수 표시와 이 글의 집계 방법</h2>
+<p>누리집 지급현황 비고에는 공고별로 '본공고·추경1차'처럼 지금까지 나온 공고 차수가 적힙니다. 이 사이트는 차수 수나 공고 칸 값이 바뀐 날만 이력으로 남깁니다. 차수 수가 늘어난 날을 '차수 증가', 차수는 그대로인데 공고 칸만 늘거나 준 날을 '공고 칸 증가·감소'로 나눴습니다. 공고문의 항목을 읽는 법은 <a href="/guide/how-to-read-ev-subsidy-notice">공고문 읽는 법</a>에, 지역별 증가 대수는 <a href="/guide/ev-subsidy-quota-increase-by-region">공고 대수가 가장 많이 늘어난 지역</a>에 따로 정리했습니다.</p>
+
+<h2>2. 월별 분포</h2>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>수집 월</th><th>차수 증가</th><th>차수 그대로·공고 칸 증가</th><th>차수 그대로·공고 칸 감소</th><th>차수 감소 표시</th></tr></thead>
+<tbody>
+${monthTable}
+</tbody>
+</table></div>
+<p>관측 기간의 차수 증가는 ${ups.length}번, ${upRegions}곳에서 기록됐습니다.${peakMonth ? ` 가장 많았던 달은 ${Number(peakMonth.m.slice(5, 7))}월(${peakMonth.c}번, 전체의 ${peakShare}%)이고, 하루에 가장 많이 기록된 날은 ${peakDayList.join("·")}(각 ${peakDayMax}곳)입니다.` : ""}${lastUp ? ` 마지막 차수 증가는 ${md(lastUp.date)} ${lastUp.r.sido} ${lastUp.r.region}입니다.` : ""} 차수 증가 ${ups.length}번 중 ${upWithAmt}번은 공고 칸도 함께 늘었고, ${upSameAmt}번은 공고 칸이 그대로였습니다. 공고 칸 감소 표시는 차수 증가보다 늦은 달에도 이어졌는데, 수집값만으로는 그 이유를 알 수 없습니다.</p>
+
+<h2>3. 지금 공고 차수 구성</h2>
+<p>${at} 기준 비고에 적힌 차수 구성별 공고 수입니다. 관측 기간 중 차수가 한 번 이상 늘어난 공고는 ${upRegions}곳, 그대로인 공고는 ${total - upRegions}곳입니다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>비고의 차수 표시</th><th>공고 수</th></tr></thead>
+<tbody>
+${labelTable}
+</tbody>
+</table></div>
+<p>비고의 차수 수별 공고 수는 첫 수집일에 ${roundDist((f) => f.first.rounds)}, 지금은 ${roundDist((f) => f.last.rounds)}입니다. 차수 변화 없이 공고 칸만 바뀐 기록도 ${amtOnly}번 있어, 공고 칸이 움직였다고 모두 새 차수 공고는 아닙니다.</p>
+<p>'본공고'만 있는 곳은 수집 기간에 추경 공고가 누리집에 반영되지 않은 곳입니다. 차수 수가 많다고 물량이 많다는 뜻은 아니며, 차수별 물량과 대상은 공고문으로 확인해야 합니다.</p>
+
+<h2>4. 차수가 바뀐 뒤 마감 표시까지</h2>
+<p>차수 증가 뒤 같은 공고에 신청마감 표시가 처음 붙기까지 걸린 날을 계산할 수 있는 경우는 ${gaps.length}번입니다.${med !== null ? ` 중간값은 ${med}일이고, ${gapText}입니다.` : ""} 추경 차수가 반영돼도 접수 기간이 짧게 끝나는 공고가 있다는 뜻입니다. 마감 표시는 풀렸다가 다시 붙기도 하니 <a href="/guide/ev-subsidy-reopened-regions-history">마감·재개 이력 읽기</a>를 함께 보세요.</p>
+<p>최근 차수가 바뀐 공고는 아래와 같습니다.</p>
+<div class="table-wrap"><table class="nowrap">
+<thead><tr><th>지역</th><th>차수 증가 수집일</th><th>차수 수</th><th>공고 칸</th><th>지금</th></tr></thead>
+<tbody>
+${recentTable}
+</tbody>
+</table></div>
+
+<h2>5. 추경 소식을 확인하는 순서</h2>
+<ul>
+<li>거주지 시·군 페이지의 '보조금 물량 흐름'에서 공고 물량 변경일과 마감·재개 표시일을 확인합니다.</li>
+<li>차수 표시가 바뀌었으면 지자체 누리집 공고문에서 그 차수의 접수 기간·대상·물량을 확인합니다. 금액과 일정은 지자체 공고 확인이 원칙입니다.</li>
+<li>대리점에 추가 공고 접수 일정과 출고 가능 시점을 함께 묻습니다(<a href="/guide/questions-to-ask-dealer-before-ev-contract">계약 전 대리점 질문</a>).</li>
+<li>월별 표의 '차수 감소 표시'는 비고의 차수 수가 줄어든 기록입니다. 수집값만으로는 이유를 알 수 없으니 해당 지자체 공고문과 대조하세요.</li>
+<li>이 표의 월별 분포는 2026년 수집분이며 다른 해의 추경 시점을 뜻하지 않습니다. 새해 공고 일정은 정부·지자체 발표를 확인하세요.</li>
+</ul>
+`,
+    faq: [
+      { q: "추경은 보통 몇 월에 나오나요?", a: "이 사이트가 관측한 2026년 9월 이후 기록에서는 표처럼 분포했지만, 상반기 기록이 없고 해마다·지역마다 다를 수 있어 일반적인 시기로 볼 수 없습니다. 거주지 지자체 공고를 확인하세요." },
+      { q: "차수 표시가 늘었는데 공고 칸이 그대로인 경우는 무엇인가요?", a: "수집값에는 차수 표시만 바뀐 것으로 기록됩니다. 물량을 나눠 다시 공고했는지 등은 수집값으로 알 수 없으니 해당 차수의 공고문을 확인하세요." },
+      { q: "표의 날짜가 실제 공고일인가요?", a: "아닙니다. 이 사이트가 누리집 값을 수집해 변화를 기록한 날이라 공고일·접수 시작일과 다를 수 있습니다." },
+    ],
+  };
+}
+
 export const GUIDES_WEEKLY: Guide[] = [
+  buildRoundTimingGuide(),
   buildQuotaIncreaseGuide(),
   buildReleasePaceGuide(),
   buildConversionShortfallGuide(),
